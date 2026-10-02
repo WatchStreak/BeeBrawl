@@ -1,697 +1,901 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=2.0, minimum-scale=0.5">
-  <title>🐝 Bee Brawl · Профиль и поиск</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background: linear-gradient(160deg, #0a1f06 0%, #051402 100%);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      padding: 1rem;
-    }
-    #loadingScreen {
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: linear-gradient(160deg, #0a1f06 0%, #051402 100%);
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      z-index: 9999; transition: opacity 0.8s ease-out;
-    }
-    #loadingScreen.hidden-loading { opacity: 0; pointer-events: none; }
-    #loadingScreen img {
-      width: 200px; height: 200px; object-fit: contain; border-radius: 30px;
-      background: rgba(255,255,200,0.2); padding: 1rem;
-      box-shadow: 0 0 60px rgba(255,215,0,0.9); animation: pulseGlow 1.5s infinite;
-    }
-    @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 40px rgba(255,215,0,0.6); } 50% { box-shadow: 0 0 80px rgba(255,215,0,1); } }
-    .loading-text { color: #f9e076; font-size: 2rem; font-weight: bold; margin-top: 1.5rem; text-shadow: 2px 2px 0 #4b2c0c; animation: floatText 2s infinite; }
-    @keyframes floatText { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-    .loading-bar { width: 220px; height: 10px; background: rgba(255,255,255,0.3); border-radius: 10px; margin-top: 1.5rem; overflow: hidden; }
-    .loading-fill { height: 100%; background: linear-gradient(90deg, #f9e076, #ffd700, #f9e076); background-size: 200% 100%; animation: loadShine 3.5s ease-in-out forwards, shimmer 1s infinite; }
-    @keyframes loadShine { 0% { width: 0%; } 100% { width: 100%; } }
-    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-    .game-container {
-      background: linear-gradient(180deg, #fbe9b1 0%, #f5d78c 100%);
-      border-radius: 3.5rem; padding: 1.5rem;
-      box-shadow: 0 30px 60px rgba(0,0,0,0.6), inset 0 3px 15px rgba(255,255,255,0.5);
-      border: 4px solid #d49b3b; max-width: 650px; width: 100%;
-      animation: containerAppear 0.6s ease-out;
-    }
-    @keyframes containerAppear { 0% { opacity: 0; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1); } }
-    .screen { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
-    .hidden { display: none !important; }
-    canvas {
-      border-radius: 2.5rem; background: radial-gradient(circle, #f9e076 0%, #e8c840 100%);
-      box-shadow: inset 0 0 40px rgba(180,130,40,0.6), 0 15px 30px rgba(0,0,0,0.5);
-      width: 100%; height: auto; border: 3px solid #bb7b2d; touch-action: none;
-    }
-    .resource-bar {
-      display: flex; justify-content: space-around; align-items: center;
-      background: linear-gradient(180deg, #fceeca 0%, #f0d898 100%);
-      border-radius: 3rem; padding: 0.5rem 1rem; font-weight: bold;
-      border: 2px solid #c48b3a; width: 100%; flex-wrap: wrap; gap: 0.5rem;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-    }
-    .resource-item {
-      display: flex; align-items: center; gap: 0.3rem;
-      background: rgba(255,255,255,0.4); padding: 0.3rem 0.8rem; border-radius: 2rem;
-    }
-    .resource-icon { width: 24px; height: 24px; object-fit: contain; }
-    button {
-      background: linear-gradient(180deg, #f7b731 0%, #e09e1c 100%);
-      border: none; color: #4b2e0e; font-weight: bold;
-      font-size: 1rem; padding: 0.6rem 1.5rem; border-radius: 3rem;
-      box-shadow: 0 5px 0 #b35f1a, 0 8px 14px rgba(0,0,0,0.4); cursor: pointer;
-      border: 2px solid #ffe3a5; transition: all 0.1s ease;
-      display: flex; align-items: center; gap: 0.3rem; white-space: nowrap;
-    }
-    button:hover { background: linear-gradient(180deg, #ffc840 0%, #f0a818 100%); transform: translateY(-2px); box-shadow: 0 7px 0 #b35f1a, 0 12px 18px rgba(0,0,0,0.5); }
-    button:active { transform: translateY(3px); box-shadow: 0 2px 0 #9f4f12; }
-    button:disabled { background: #999; box-shadow: 0 5px 0 #666; cursor: not-allowed; border-color: #888; }
-    .title {
-      font-size: 2.5rem; font-weight: 900; color: #4b2c0c;
-      text-shadow: 3px 3px 0 #f9e076, 0 0 20px rgba(255,215,0,0.5);
-      animation: titleGlow 2s infinite;
-    }
-    @keyframes titleGlow { 0%,100% { text-shadow: 3px 3px 0 #f9e076, 0 0 20px rgba(255,215,0,0.5); } 50% { text-shadow: 3px 3px 0 #f9e076, 0 0 40px rgba(255,215,0,0.9); } }
-    .char-card {
-      background: linear-gradient(180deg, #fff3cd 0%, #f5e3a8 100%);
-      border-radius: 1.5rem; padding: 1rem;
-      border: 2px solid #d49b3b; display: flex; flex-direction: column; gap: 0.5rem;
-      transition: all 0.3s ease;
-    }
-    .char-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
-    .char-card.selected { border: 3px solid #f7b731; background: linear-gradient(180deg, #fff8e1 0%, #ffe9a0 100%); box-shadow: 0 0 25px rgba(255,215,0,0.7); animation: selectedPulse 1.5s infinite; }
-    @keyframes selectedPulse { 0%,100% { box-shadow: 0 0 20px rgba(255,215,0,0.5); } 50% { box-shadow: 0 0 35px rgba(255,215,0,0.9); } }
-    .char-card.prime1 { border: 3px solid #ff4081; background: linear-gradient(180deg, #fff0f5 0%, #ffe0ec 100%); box-shadow: 0 0 25px rgba(255,64,129,0.6); animation: prime1Glow 1.5s infinite; }
-    @keyframes prime1Glow { 0%,100% { box-shadow: 0 0 15px rgba(255,64,129,0.5); } 50% { box-shadow: 0 0 35px rgba(255,64,129,1); } }
-    .char-card.prime2 { border: 3px solid #7c4dff; background: linear-gradient(180deg, #f3e5ff 0%, #e1ccff 100%); box-shadow: 0 0 25px rgba(124,77,255,0.6); animation: prime2Glow 1.2s infinite; }
-    @keyframes prime2Glow { 0%,100% { box-shadow: 0 0 20px rgba(124,77,255,0.6); } 50% { box-shadow: 0 0 45px rgba(124,77,255,1); } }
-    .char-card.prime3 { border: 3px solid #00e5ff; background: linear-gradient(180deg, #e0f7ff 0%, #b3f0ff 100%); box-shadow: 0 0 30px rgba(0,229,255,0.7); animation: prime3Glow 1s infinite; }
-    @keyframes prime3Glow { 0%,100% { box-shadow: 0 0 25px rgba(0,229,255,0.7); } 50% { box-shadow: 0 0 55px rgba(0,229,255,1.2); } }
-    .upgrade-btn { background: linear-gradient(180deg, #4CAF50 0%, #388E3C 100%); box-shadow: 0 4px 0 #2E7D32; font-size: 0.9rem; padding: 0.4rem 1rem; }
-    .select-btn { background: linear-gradient(180deg, #2196F3 0%, #1565C0 100%); box-shadow: 0 4px 0 #1565C0; font-size: 0.9rem; padding: 0.4rem 1rem; }
-    .level-bar { background: #ddd; height: 8px; border-radius: 4px; overflow: hidden; }
-    .level-fill { height: 100%; background: linear-gradient(90deg, #FFD700, #FFA500); transition: width 0.5s ease; }
-    .rank-badge {
-      font-size: 0.8rem; font-weight: bold; padding: 0.2rem 0.6rem; border-radius: 1rem;
-      display: inline-block; margin-left: 0.3rem;
-    }
-    .rank-bronze { background: #cd7f32; color: white; }
-    .rank-silver { background: #c0c0c0; color: #333; }
-    .rank-gold { background: #ffd700; color: #333; }
-    .rank-diamond { background: #b9f2ff; color: #006; }
-    .rank-master { background: #9370db; color: white; }
-    .rank-prime1 { background: linear-gradient(135deg, #ff4081, #ff80ab); color: white; animation: prime1Badge 1.5s infinite; }
-    @keyframes prime1Badge { 0%,100% { box-shadow: 0 0 10px #ff4081; } 50% { box-shadow: 0 0 25px #ff80ab; } }
-    .rank-prime2 { background: linear-gradient(135deg, #7c4dff, #b388ff); color: white; animation: prime2Badge 1.2s infinite; }
-    @keyframes prime2Badge { 0%,100% { box-shadow: 0 0 12px #7c4dff; } 50% { box-shadow: 0 0 30px #b388ff; } }
-    .rank-prime3 { background: linear-gradient(135deg, #00e5ff, #80f0ff); color: #003; animation: prime3Badge 1s infinite; }
-    @keyframes prime3Badge { 0%,100% { box-shadow: 0 0 15px #00e5ff; } 50% { box-shadow: 0 0 40px #80f0ff; } }
-    .char-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; width: 100%; }
-    .profile-card {
-      background: linear-gradient(180deg, #fff3cd 0%, #ffe9a0 100%);
-      border-radius: 2rem; padding: 1.5rem; border: 3px solid #d49b3b;
-      text-align: center; width: 100%;
-    }
-    .player-id {
-      font-family: monospace; font-size: 1.2rem; background: #4b2c0c;
-      color: #f9e076; padding: 0.5rem 1rem; border-radius: 1rem;
-      display: inline-block; margin: 0.5rem 0;
-    }
-    .prime-count {
-      font-size: 1.5rem; font-weight: bold;
-      background: linear-gradient(135deg, #ff4081, #7c4dff, #00e5ff);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .search-input {
-      padding: 0.5rem 1rem; border-radius: 2rem; border: 2px solid #d49b3b;
-      font-size: 1rem; width: 200px; text-align: center;
-    }
-    .reward-popup {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: linear-gradient(180deg, #fff3cd 0%, #ffe9a0 100%);
-      border: 4px solid #d49b3b; border-radius: 2rem;
-      padding: 2rem; text-align: center; z-index: 100;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
-    }
-    .particles { position: fixed; pointer-events: none; z-index: 200; }
-    .particle {
-      position: absolute; font-size: 1.5rem;
-      animation: particleFly 1s ease-out forwards;
-    }
-    @keyframes particleFly {
-      0% { opacity: 1; transform: translate(0,0) scale(1); }
-      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); }
-    }
-    @media (max-width: 450px) { .char-grid { grid-template-columns: 1fr; } .title { font-size: 1.8rem; } }
-  </style>
-  <!-- Yandex Games SDK -->
-  <script src="/sdk.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>🐝 Bee Brawl · Bees Hunter Update</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:linear-gradient(160deg,#1a0f2e 0%,#0a1f06 100%);min-height:100vh;display:flex;justify-content:center;align-items:center;font-family:'Segoe UI',system-ui,sans-serif;padding:1rem}
+#loadingScreen{position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(160deg,#1a0f2e 0%,#0a1f06 100%);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:9999;transition:opacity .8s}
+#loadingScreen.hidden-loading{opacity:0;pointer-events:none}
+#loadingScreen img{width:200px;height:200px;object-fit:contain;border-radius:30px;background:rgba(255,255,200,.2);padding:1rem;box-shadow:0 0 60px rgba(255,100,200,.9);animation:pulseGlow 1.5s infinite}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 40px rgba(255,100,200,.6)}50%{box-shadow:0 0 80px rgba(255,100,200,1)}}
+.loading-text{color:#f9e076;font-size:2rem;font-weight:bold;margin-top:1.5rem;text-shadow:2px 2px 0 #4b2c0c}
+.loading-bar{width:220px;height:10px;background:rgba(255,255,255,.3);border-radius:10px;margin-top:1.5rem;overflow:hidden}
+.loading-fill{height:100%;background:linear-gradient(90deg,#ff64c8,#f9e076,#ff64c8);background-size:200% 100%;width:0%;animation:loadShine 3.5s ease-in-out forwards,shimmer 1s infinite}
+@keyframes loadShine{0%{width:0%}100%{width:100%}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.game-container{background:linear-gradient(180deg,#fbe9b1 0%,#f5d78c 100%);border-radius:3.5rem;padding:1.5rem;box-shadow:0 30px 60px rgba(0,0,0,.6),inset 0 3px 15px rgba(255,255,255,.5);border:4px solid #d49b3b;max-width:680px;width:100%;animation:containerAppear .6s ease-out}
+@keyframes containerAppear{0%{opacity:0;transform:scale(.9)}100%{opacity:1;transform:scale(1)}}
+.screen{display:flex;flex-direction:column;align-items:center;gap:.8rem}
+.hidden{display:none!important}
+canvas{border-radius:2.5rem;background:radial-gradient(circle,#f9e076 0%,#e8c840 100%);box-shadow:inset 0 0 40px rgba(180,130,40,.6),0 15px 30px rgba(0,0,0,.5);width:100%;height:auto;border:3px solid #bb7b2d;touch-action:none}
+.resource-bar{display:flex;justify-content:space-around;align-items:center;background:linear-gradient(180deg,#fceeca 0%,#f0d898 100%);border-radius:3rem;padding:.5rem 1rem;font-weight:bold;border:2px solid #c48b3a;width:100%;flex-wrap:wrap;gap:.4rem;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.resource-item{display:flex;align-items:center;gap:.3rem;background:rgba(255,255,255,.4);padding:.25rem .7rem;border-radius:2rem}
+.resource-icon{width:24px;height:24px;object-fit:contain}
+button{background:linear-gradient(180deg,#f7b731 0%,#e09e1c 100%);border:none;color:#4b2e0e;font-weight:bold;font-size:.95rem;padding:.55rem 1.4rem;border-radius:3rem;box-shadow:0 5px 0 #b35f1a,0 8px 14px rgba(0,0,0,.4);cursor:pointer;border:2px solid #ffe3a5;transition:all .1s;display:flex;align-items:center;gap:.3rem;white-space:nowrap}
+button:hover{background:linear-gradient(180deg,#ffc840 0%,#f0a818 100%);transform:translateY(-2px)}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #9f4f12}
+button:disabled{background:#999;box-shadow:0 5px 0 #666;cursor:not-allowed;border-color:#888}
+.event-btn{background:linear-gradient(180deg,#ff64c8 0%,#d63ea8 100%);box-shadow:0 5px 0 #8a2868,0 8px 14px rgba(0,0,0,.4);border-color:#ffb3e0;color:#fff;text-shadow:1px 1px 0 #8a2868}
+.event-btn:hover{background:linear-gradient(180deg,#ff80d4 0%,#e84eb8 100%)}
+.title{font-size:2.2rem;font-weight:900;color:#4b2c0c;text-shadow:3px 3px 0 #f9e076,0 0 20px rgba(255,215,0,.5);animation:titleGlow 2s infinite}
+@keyframes titleGlow{0%,100%{text-shadow:3px 3px 0 #f9e076,0 0 20px rgba(255,215,0,.5)}50%{text-shadow:3px 3px 0 #f9e076,0 0 40px rgba(255,215,0,.9)}}
+.event-banner{background:linear-gradient(135deg,#8a2868,#d63ea8,#8a2868);background-size:200% 100%;animation:bannerShine 3s infinite;color:#fff;padding:.7rem 1.2rem;border-radius:2rem;text-align:center;width:100%;border:3px solid #ffb3e0;box-shadow:0 0 25px rgba(255,100,200,.7)}
+@keyframes bannerShine{0%{background-position:0% 0}100%{background-position:200% 0}}
+.event-banner h3{font-size:1.1rem;text-shadow:1px 1px 2px #000}
+.event-banner p{font-size:.85rem;opacity:.95}
+.event-timer{font-family:monospace;font-size:1rem;font-weight:bold;background:rgba(0,0,0,.4);padding:.2rem .8rem;border-radius:1rem;display:inline-block;margin-top:.3rem}
+.char-card{background:linear-gradient(180deg,#fff3cd 0%,#f5e3a8 100%);border-radius:1.5rem;padding:.9rem;border:2px solid #d49b3b;display:flex;flex-direction:column;gap:.4rem;transition:all .3s}
+.char-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.char-card.selected{border:3px solid #f7b731;background:linear-gradient(180deg,#fff8e1 0%,#ffe9a0 100%);box-shadow:0 0 25px rgba(255,215,0,.7)}
+.char-card.prime1{border:3px solid #ff4081;animation:prime1Glow 1.5s infinite}
+.char-card.prime2{border:3px solid #7c4dff;animation:prime2Glow 1.2s infinite}
+.char-card.prime3{border:3px solid #00e5ff;animation:prime3Glow 1s infinite}
+.char-card.event-card{border:3px solid #ff64c8;background:linear-gradient(180deg,#ffe0f5 0%,#ffc8ec 100%);animation:eventCardGlow 1.8s infinite}
+@keyframes eventCardGlow{0%,100%{box-shadow:0 0 15px rgba(255,100,200,.6)}50%{box-shadow:0 0 35px rgba(255,100,200,1)}}
+@keyframes prime1Glow{0%,100%{box-shadow:0 0 15px rgba(255,64,129,.5)}50%{box-shadow:0 0 35px rgba(255,64,129,1)}}
+@keyframes prime2Glow{0%,100%{box-shadow:0 0 20px rgba(124,77,255,.6)}50%{box-shadow:0 0 45px rgba(124,77,255,1)}}
+@keyframes prime3Glow{0%,100%{box-shadow:0 0 25px rgba(0,229,255,.7)}50%{box-shadow:0 0 55px rgba(0,229,255,1.2)}}
+.upgrade-btn{background:linear-gradient(180deg,#4CAF50 0%,#388E3C 100%);box-shadow:0 4px 0 #2E7D32;font-size:.85rem;padding:.4rem 1rem}
+.select-btn{background:linear-gradient(180deg,#2196F3 0%,#1565C0 100%);box-shadow:0 4px 0 #1565C0;font-size:.85rem;padding:.4rem 1rem}
+.level-bar{background:#ddd;height:8px;border-radius:4px;overflow:hidden}
+.level-fill{height:100%;background:linear-gradient(90deg,#FFD700,#FFA500);transition:width .5s}
+.rank-badge{font-size:.75rem;font-weight:bold;padding:.15rem .55rem;border-radius:1rem;display:inline-block}
+.rank-bronze{background:#cd7f32;color:#fff}
+.rank-silver{background:#c0c0c0;color:#333}
+.rank-gold{background:#ffd700;color:#333}
+.rank-diamond{background:#b9f2ff;color:#006}
+.rank-master{background:#9370db;color:#fff}
+.rank-prime1{background:linear-gradient(135deg,#ff4081,#ff80ab);color:#fff}
+.rank-prime2{background:linear-gradient(135deg,#7c4dff,#b388ff);color:#fff}
+.rank-prime3{background:linear-gradient(135deg,#00e5ff,#80f0ff);color:#003}
+.char-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;width:100%}
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;width:100%}
+.shop-card{background:linear-gradient(180deg,#fff 0%,#f0e0ff 100%);border-radius:1.2rem;padding:.8rem;border:2px solid #b388ff;display:flex;flex-direction:column;gap:.3rem;align-items:center;text-align:center}
+.shop-card img{width:50px;height:50px;object-fit:contain}
+.shop-card .item-name{font-weight:bold;font-size:.9rem}
+.shop-card .item-desc{font-size:.72rem;color:#666}
+.shop-card .item-price{font-weight:bold;font-size:.85rem;color:#8a2868}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.75);display:flex;justify-content:center;align-items:center;z-index:500;padding:1rem}
+.modal-box{background:linear-gradient(180deg,#fbe9b1 0%,#f5d78c 100%);border-radius:2rem;padding:1.5rem;max-width:520px;width:100%;border:4px solid #d49b3b;max-height:90vh;overflow-y:auto}
+.modal-box h2{text-align:center;color:#4b2c0c;margin-bottom:.8rem}
+.buff-active{background:linear-gradient(180deg,#fff9c4 0%,#ffeb3b 100%);padding:.2rem .6rem;border-radius:1rem;font-size:.8rem;font-weight:bold;color:#333;border:2px solid #f7b731}
+.promo-input{padding:.5rem 1rem;border-radius:2rem;border:2px solid #d49b3b;font-size:.95rem;width:180px;text-align:center}
+.search-input{padding:.5rem 1rem;border-radius:2rem;border:2px solid #d49b3b;font-size:.95rem;width:170px;text-align:center}
+.profile-card{background:linear-gradient(180deg,#fff3cd 0%,#ffe9a0 100%);border-radius:2rem;padding:1.2rem;border:3px solid #d49b3b;text-align:center;width:100%}
+.player-id{font-family:monospace;font-size:1.1rem;background:#4b2c0c;color:#f9e076;padding:.5rem 1rem;border-radius:1rem;display:inline-block;margin:.4rem 0}
+.prime-count{font-size:1.4rem;font-weight:bold;background:linear-gradient(135deg,#ff4081,#7c4dff,#00e5ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.particle{position:fixed;pointer-events:none;z-index:2000;font-size:1.5rem;animation:particleFly 1s ease-out forwards}
+@keyframes particleFly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0)}}
+.soon-tag{background:#666;color:#fff;font-size:.65rem;padding:.1rem .4rem;border-radius:.5rem;margin-left:.3rem}
+@media(max-width:480px){.char-grid,.shop-grid{grid-template-columns:1fr}.title{font-size:1.7rem}.game-container{padding:1rem}}
+</style>
 </head>
 <body>
+<div id="loadingScreen">
+  <img src="https://media1.tenor.com/m/xbeSLXGhM1MAAAAC/bee-honey-bee.gif" alt="Загрузка">
+  <div class="loading-text">🐝 Bee Brawl</div>
+  <div style="color:#ff64c8;margin-top:.5rem">Bees Hunter Update</div>
+  <div class="loading-bar"><div class="loading-fill"></div></div>
+</div>
 
-  <div id="loadingScreen">
-    <img src="https://media1.tenor.com/m/xbeSLXGhM1MAAAAC/bee-honey-bee.gif" alt="Загрузка" />
-    <div class="loading-text">🐝 Bee Brawl</div>
-    <div style="color:#ffd966; margin-top:0.5rem; animation: floatText 3s infinite;">Загрузка улья...</div>
-    <div class="loading-bar"><div class="loading-fill" id="loadingFill"></div></div>
+<div class="game-container hidden" id="appContainer">
+  <!-- МЕНЮ -->
+  <div id="menuScreen" class="screen">
+    <div class="title">🐝 Bee Brawl</div>
+    <div class="event-banner">
+      <h3>🎪 BEES HUNTER · 21 ДЕНЬ</h3>
+      <p>Проклятые монеты · Скины · Бустеры</p>
+      <span class="event-timer" id="eventTimer">Загрузка...</span>
+    </div>
+    <div style="font-size:1.05rem;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;justify-content:center">
+      <span class="resource-item"><img src="https://i.postimg.cc/26jwLSbj/Trophy.png" class="resource-icon"> <span id="menuTrophy">0</span></span>
+      <span class="resource-item"><img src="https://i.postimg.cc/B6ZgPnLs/Bee-Money.png" class="resource-icon"> <span id="menuBicoin">0</span></span>
+      <span class="resource-item"><img src="https://i.postimg.cc/zBDjHGbq/Honey.png" class="resource-icon"> <span id="menuHoney">0</span></span>
+      <span class="resource-item"><img src="https://i.postimg.cc/xjRVq5Hr/Money2.png" class="resource-icon"> <span id="menuCursed">0</span></span>
+    </div>
+    <div id="activeBuffs" style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center"></div>
+    <button id="playButton"><span>▶️</span> Играть</button>
+    <button id="eventShopBtn" class="event-btn"><span>🎪</span> Bees Hunter Магазин</button>
+    <button id="charsButton"><span>👥</span> Персонажи</button>
+    <button id="profileButton"><span>👤</span> Профиль</button>
+    <button id="promoButton"><span>🎫</span> Промокоды</button>
   </div>
 
-  <div class="game-container hidden" id="appContainer">
-    <div id="menuScreen" class="screen">
-      <div class="title">🐝 Bee Brawl</div>
-      <div style="font-size:1.2rem; display:flex; gap:1.5rem; align-items:center; flex-wrap:wrap; justify-content:center;">
-        <span class="resource-item"><img src="https://i.postimg.cc/26jwLSbj/Trophy.png" class="resource-icon" alt="Кубки"> <span id="menuTrophy">0</span></span>
-        <span class="resource-item"><img src="https://i.postimg.cc/B6ZgPnLs/Bee-Money.png" class="resource-icon" alt="Монеты"> <span id="menuBicoin">0</span></span>
-        <span class="resource-item"><img src="https://i.postimg.cc/zBDjHGbq/Honey.png" class="resource-icon" alt="Мёд"> <span id="menuHoney">0</span></span>
-      </div>
-      <div style="display:flex; align-items:center; gap:0.5rem; animation: floatText 3s infinite;">
-        🎮 <img id="menuCharImg" src="https://i.postimg.cc/0y2gFzYh/Bee.png" style="width:36px;height:36px; animation: iconBounce 2s infinite;">
-        <span id="menuCharName" style="font-weight:bold;">Пчела</span>
-        <span id="menuCharRank" class="rank-badge rank-bronze">Бронза</span>
-      </div>
-      <button id="playButton"><span>▶️</span> Играть</button>
-      <button id="charsButton"><span>👥</span> Персонажи</button>
-      <button id="profileButton"><span>👤</span> Профиль</button>
-      <button id="resetSaveButton"><span>🗑️</span> Сброс</button>
+  <!-- ИГРА -->
+  <div id="gameScreen" class="screen hidden">
+    <div class="resource-bar">
+      <span class="resource-item"><img src="https://i.postimg.cc/26jwLSbj/Trophy.png" class="resource-icon"> <span id="gameTrophy">0</span></span>
+      <span class="resource-item"><img src="https://i.postimg.cc/B6ZgPnLs/Bee-Money.png" class="resource-icon"> <span id="gameBicoin">0</span></span>
+      <span class="resource-item"><img src="https://i.postimg.cc/zBDjHGbq/Honey.png" class="resource-icon"> <span id="gameHoney">0</span></span>
+      <span class="resource-item"><img src="https://i.postimg.cc/xjRVq5Hr/Money2.png" class="resource-icon"> <span id="gameCursed">0</span></span>
     </div>
-
-    <div id="gameScreen" class="screen hidden">
-      <div class="resource-bar">
-        <span class="resource-item"><img src="https://i.postimg.cc/26jwLSbj/Trophy.png" class="resource-icon" alt="Кубки"> <span id="gameTrophy">0</span></span>
-        <span class="resource-item"><img src="https://i.postimg.cc/B6ZgPnLs/Bee-Money.png" class="resource-icon" alt="Монеты"> <span id="gameBicoin">0</span></span>
-        <span class="resource-item"><img src="https://i.postimg.cc/zBDjHGbq/Honey.png" class="resource-icon" alt="Мёд"> <span id="gameHoney">0</span></span>
-      </div>
-      <canvas id="gameCanvas" width="400" height="400"></canvas>
-      <div style="display:flex; gap:0.6rem; flex-wrap:wrap; justify-content:center;">
-        <button id="battleBtn"><span>⚔️</span> Бой</button>
-        <button id="collectBtn"><span>🌸</span> Сбор</button>
-        <button id="backToMenuBtn"><span>🏠</span> Меню</button>
-      </div>
-      <div id="gameMessage" style="font-weight:bold; color:#4b2c0c; animation: floatText 2s infinite;">🐝 Стреляй жалом (клик)</div>
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center">
+      <button id="battleBtn"><span>⚔️</span> Бой</button>
+      <button id="bearBtn"><span>🐻</span> Медведь</button>
+      <button id="collectBtn"><span>🌸</span> Сбор</button>
+      <button id="backToMenuBtn"><span>🏠</span> Меню</button>
     </div>
-
-    <div id="charsScreen" class="screen hidden">
-      <div class="title">👥 Персонажи</div>
-      <div style="display:flex; gap:2rem; font-weight:bold; align-items:center;">
-        <span class="resource-item"><img src="https://i.postimg.cc/zBDjHGbq/Honey.png" class="resource-icon" alt="Мёд"> <span id="charsHoney">0</span></span>
-        <span class="resource-item"><img src="https://i.postimg.cc/B6ZgPnLs/Bee-Money.png" class="resource-icon" alt="Монеты"> <span id="charsCoins">0</span></span>
-      </div>
-      <div id="charsList" class="char-grid"></div>
-      <button id="backFromCharsBtn"><span>↩️</span> Назад</button>
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center">
+      <button disabled><span>⚽</span> Броубол <span class="soon-tag">Скоро</span></button>
+      <button disabled><span>🥊</span> Нокаут <span class="soon-tag">Скоро</span></button>
+      <button disabled><span>🏒</span> Хоккей <span class="soon-tag">Скоро</span></button>
     </div>
+    <div id="gameMessage" style="font-weight:bold;color:#4b2c0c;text-align:center">🐝 Стреляй жалом (клик)</div>
+    <div id="buffIndicators" style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center"></div>
+  </div>
 
-    <div id="profileScreen" class="screen hidden">
-      <div class="title">👤 Профиль</div>
-      <div class="profile-card">
-        <p style="font-size:1.2rem;">Твой ID:</p>
-        <div class="player-id" id="playerID">---</div>
-        <p style="margin-top:1rem;">Праймов всего:</p>
-        <p class="prime-count" id="totalPrimes">0</p>
-        <p style="font-size:0.9rem; color:#666;">Персонажи с Prime: <span id="primeCharsList">-</span></p>
+  <!-- ПЕРСОНАЖИ -->
+  <div id="charsScreen" class="screen hidden">
+    <div class="title">👥 Персонажи</div>
+    <div style="display:flex;gap:1.5rem;font-weight:bold;align-items:center;flex-wrap:wrap;justify-content:center">
+      <span class="resource-item"><img src="https://i.postimg.cc/zBDjHGbq/Honey.png" class="resource-icon"> <span id="charsHoney">0</span></span>
+      <span class="resource-item"><img src="https://i.postimg.cc/B6ZgPnLs/Bee-Money.png" class="resource-icon"> <span id="charsCoins">0</span></span>
+    </div>
+    <div id="charsList" class="char-grid"></div>
+    <button id="backFromCharsBtn"><span>↩️</span> Назад</button>
+  </div>
+
+  <!-- ПРОФИЛЬ -->
+  <div id="profileScreen" class="screen hidden">
+    <div class="title">👤 Профиль</div>
+    <div class="profile-card">
+      <p>Твой ID:</p>
+      <div class="player-id" id="playerID">---</div>
+      <p style="margin-top:.8rem">Праймов всего:</p>
+      <p class="prime-count" id="totalPrimes">0</p>
+      <p style="font-size:.85rem;color:#666">Prime персонажи: <span id="primeCharsList">-</span></p>
+    </div>
+    <div style="width:100%">
+      <p style="font-weight:bold;margin-bottom:.4rem">🔍 Поиск игрока по ID:</p>
+      <div style="display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap">
+        <input type="text" class="search-input" id="searchInput" placeholder="Введи ID..." maxlength="8">
+        <button id="searchButton">🔍 Искать</button>
       </div>
-      <div style="width:100%;">
-        <p style="font-weight:bold; margin-bottom:0.5rem;">🔍 Поиск игрока по ID:</p>
-        <div style="display:flex; gap:0.5rem; justify-content:center;">
-          <input type="text" class="search-input" id="searchInput" placeholder="Введи ID..." maxlength="8">
-          <button id="searchButton">🔍 Искать</button>
+      <div id="searchResult" style="margin-top:.6rem;text-align:center"></div>
+    </div>
+    <button id="backFromProfileBtn"><span>↩️</span> Назад</button>
+  </div>
+</div>
+
+<div id="particlesContainer"></div>
+
+<script>
+(function(){
+  // ================= ЗАГРУЗКА =================
+  const loadingScreen=document.getElementById('loadingScreen');
+  const appContainer=document.getElementById('appContainer');
+  const particlesContainer=document.getElementById('particlesContainer');
+  function spawnParticles(x,y,emoji,count=8){
+    for(let i=0;i<count;i++){
+      const p=document.createElement('div');
+      p.className='particle'; p.textContent=emoji;
+      p.style.left=x+'px'; p.style.top=y+'px';
+      p.style.setProperty('--dx',(Math.random()-.5)*150+'px');
+      p.style.setProperty('--dy',(Math.random()-.5)*150+'px');
+      particlesContainer.appendChild(p);
+      setTimeout(()=>p.remove(),1000);
+    }
+  }
+  setTimeout(()=>{
+    loadingScreen.classList.add('hidden-loading');
+    appContainer.classList.remove('hidden');
+    setTimeout(()=>loadingScreen.style.display='none',800);
+  },3500);
+
+  // ================= КОНСТАНТЫ =================
+  const ICONS={
+    trophy:'https://i.postimg.cc/26jwLSbj/Trophy.png',
+    coin:'https://i.postimg.cc/B6ZgPnLs/Bee-Money.png',
+    honey:'https://i.postimg.cc/zBDjHGbq/Honey.png',
+    cursed:'https://i.postimg.cc/xjRVq5Hr/Money2.png',
+    npc:'https://i.postimg.cc/sfcC1mWt/Event-NPC.png',
+    buffBee:'https://i.postimg.cc/T1QzS2Gv/Bee-Buffie.png',
+    buffFly:'https://i.postimg.cc/BZgftpFg/Fly-Buffie.png',
+    buffLady:'https://i.postimg.cc/bYTfdgnR/Lady-Bug-Buffie.png'
+  };
+  const SKINS={
+    bee:'https://i.postimg.cc/0y2gFzYh/Bee.png',
+    fly:'https://i.postimg.cc/dVtMph24/Fly.png',
+    grasshopper:'https://i.postimg.cc/T3Y8FKV9/Grasshopper.png',
+    ladybug:'https://i.postimg.cc/9QF3KDdn/ladybug.png',
+    ant:'https://i.postimg.cc/NjfhSK6P/Ant.png',
+    beetle:'https://i.postimg.cc/vHvF0rV0/Beetle.png',
+    spider:'https://i.postimg.cc/dVtMph2R/Spider.png'
+  };
+  const MAX_CUPS=3500;
+  const PRIME_UNLOCK=1000;
+  const EVENT_DURATION=21*24*60*60*1000; // 21 день
+
+  const RANKS=[
+    {name:'Бронза',min:0,max:49,cls:'rank-bronze',botSpeed:2.0,botHealth:2,botAggressive:false,botDamage:.7},
+    {name:'Серебро',min:50,max:149,cls:'rank-silver',botSpeed:2.3,botHealth:3,botAggressive:false,botDamage:.8},
+    {name:'Золото',min:150,max:349,cls:'rank-gold',botSpeed:2.6,botHealth:3,botAggressive:false,botDamage:.9},
+    {name:'Алмаз',min:350,max:599,cls:'rank-diamond',botSpeed:2.9,botHealth:4,botAggressive:false,botDamage:1.0},
+    {name:'Мастер',min:600,max:999,cls:'rank-master',botSpeed:3.2,botHealth:4,botAggressive:true,botDamage:1.2},
+    {name:'Prime I',min:1000,max:1999,cls:'rank-prime1',botSpeed:3.5,botHealth:5,botAggressive:true,primeLevel:1,botDamage:1.3},
+    {name:'Prime II',min:2000,max:2999,cls:'rank-prime2',botSpeed:3.8,botHealth:6,botAggressive:true,primeLevel:2,botDamage:1.4},
+    {name:'Prime III',min:3000,max:MAX_CUPS,cls:'rank-prime3',botSpeed:4.0,botHealth:7,botAggressive:true,primeLevel:3,botDamage:1.5}
+  ];
+  function getRank(cups){let r=RANKS[0];for(const x of RANKS){if(cups>=x.min)r=x;}return r;}
+
+  const allChars=[
+    {id:'bee',name:'Пчела',img:SKINS.bee,price:0,upgradeCost:10,maxLevel:9,default:true,getEffect:l=>`Урон +${(l*.2).toFixed(1)}`},
+    {id:'ant',name:'Муравей',img:SKINS.ant,price:20,upgradeCost:12,maxLevel:9,getEffect:l=>`Урон +${(l*.25).toFixed(1)}`},
+    {id:'fly',name:'Муха',img:SKINS.fly,price:25,upgradeCost:14,maxLevel:9,getEffect:l=>`Бактерия ${(0.5+l*.3).toFixed(1)}`},
+    {id:'beetle',name:'Жук',img:SKINS.beetle,price:30,upgradeCost:16,maxLevel:8,getEffect:l=>`Защита ${(l*.5).toFixed(1)}`},
+    {id:'grasshopper',name:'Кузнечик',img:SKINS.grasshopper,price:35,upgradeCost:18,maxLevel:8,getEffect:l=>`Скорость +${(l*.3).toFixed(1)}`},
+    {id:'spider',name:'Паук',img:SKINS.spider,price:40,upgradeCost:20,maxLevel:7,getEffect:l=>`Замедление ${(l*.25).toFixed(1)}с`},
+    {id:'ladybug',name:'Божья коровка',img:SKINS.ladybug,price:50,upgradeCost:22,maxLevel:7,getEffect:l=>`Броня ${(l*.6).toFixed(1)}`}
+  ];
+  const eventChar={id:'cursedBee',name:'Проклятая Пчела',img:SKINS.bee,price:200,upgradeCost:30,maxLevel:9,event:true,getEffect:l=>`Проклятие 💀 урон ${(1+l*.3).toFixed(1)}`};
+  const enemyTypes=[
+    {type:'fly',img:SKINS.fly,name:'Муха'},
+    {type:'ant',img:SKINS.ant,name:'Муравей'},
+    {type:'beetle',img:SKINS.beetle,name:'Жук'},
+    {type:'spider',img:SKINS.spider,name:'Паук'},
+    {type:'grasshopper',img:SKINS.grasshopper,name:'Кузнечик'},
+    {type:'ladybug',img:SKINS.ladybug,name:'Божья коровка'}
+  ];
+
+  // ================= СОХРАНЕНИЕ =================
+  const SAVE_KEY='beeBrawlSave_v8';
+  let playerTrophies=0,playerBicoins=0,playerHoney=0,playerCursed=0;
+  let charLevels={},totalCupsEarned=0,selectedChar='bee',charCups={};
+  let ownedSkins={},buffs={trophy:0,coin:0,cursed:0},usedPromos=[],eventCharOwned=false;
+  let eventEndTime=0;
+
+  function saveGame(){
+    localStorage.setItem(SAVE_KEY,JSON.stringify({
+      trophies:playerTrophies,bicoins:playerBicoins,honey:playerHoney,cursed:playerCursed,
+      levels:charLevels,totalCups:totalCupsEarned,selected:selectedChar,charCups:charCups,
+      skins:ownedSkins,buffs:buffs,promos:usedPromos,eventChar:eventCharOwned,eventEnd:eventEndTime
+    }));
+  }
+  function loadGame(){
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(raw){
+      try{
+        const d=JSON.parse(raw);
+        playerTrophies=d.trophies||0;playerBicoins=d.bicoins||0;playerHoney=d.honey||0;
+        playerCursed=d.cursed||0;charLevels=d.levels||{};totalCupsEarned=d.totalCups||0;
+        selectedChar=d.selected||'bee';charCups=d.charCups||{};
+        ownedSkins=d.skins||{};buffs=d.buffs||{trophy:0,coin:0,cursed:0};
+        usedPromos=d.promos||[];eventCharOwned=d.eventChar||false;
+        eventEndTime=d.eventEnd||0;
+      }catch(e){}
+    }
+    // Стартуем ивент, если он не запущен
+    if(!eventEndTime||eventEndTime<Date.now()){
+      eventEndTime=Date.now()+EVENT_DURATION;
+      saveGame();
+    }
+  }
+  loadGame();
+
+  // ================= УТИЛИТЫ =================
+  function random(a,b){return Math.random()*(b-a)+a;}
+  function isCharOwned(id){return id==='bee'||id==='cursedBee'&&eventCharOwned||(charLevels[id]||0)>0;}
+  function getCharLevel(id){return id==='bee'?(charLevels[id]||1):(charLevels[id]||0);}
+  function getCharCups(id){return Math.min(charCups[id]||0,MAX_CUPS);}
+  function addCharCups(id,amt){if(!charCups[id])charCups[id]=0;charCups[id]=Math.min(charCups[id]+amt,MAX_CUPS);}
+  function canUpgradeBeyond5(id){return getCharCups(id)>=PRIME_UNLOCK;}
+  function getMaxAvailableLevel(id){
+    if(!isCharOwned(id))return 0;
+    const ch=getCharById(id); if(!ch)return 0;
+    if(canUpgradeBeyond5(id))return ch.maxLevel;
+    return Math.min(5,ch.maxLevel);
+  }
+  function getCharById(id){
+    if(id==='cursedBee')return eventChar;
+    return allChars.find(c=>c.id===id);
+  }
+  function getSelectedSkin(){const c=getCharById(selectedChar);return c?c.img:SKINS.bee;}
+  function isEventActive(){return Date.now()<eventEndTime;}
+
+  // ================= ПРОМОКОДЫ =================
+  const PROMOS={
+    '3MaxRangOnFly':{coins:100,label:'100 монет'},
+    'NPC':{coins:10,label:'10 монет'}
+  };
+
+  // ================= UI ЭЛЕМЕНТЫ =================
+  const menuScreen=document.getElementById('menuScreen');
+  const gameScreen=document.getElementById('gameScreen');
+  const charsScreen=document.getElementById('charsScreen');
+  const profileScreen=document.getElementById('profileScreen');
+  const canvas=document.getElementById('gameCanvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+
+  // ================= PLAYER ID =================
+  function getPlayerID(){
+    let id=localStorage.getItem('beeBrawlPlayerID');
+    if(!id){id='BB'+Math.random().toString(36).substring(2,8).toUpperCase();localStorage.setItem('beeBrawlPlayerID',id);}
+    return id;
+  }
+  const PLAYER_ID=getPlayerID();
+  function savePlayerData(){
+    const all=JSON.parse(localStorage.getItem('beeBrawlAllPlayers')||'{}');
+    all[PLAYER_ID]={id:PLAYER_ID,trophies:playerTrophies,charCups:charCups};
+    localStorage.setItem('beeBrawlAllPlayers',JSON.stringify(all));
+  }
+
+  // ================= ИГРОВЫЕ ОБЪЕКТЫ =================
+  const player={x:W/2,y:H/2,radius:24,health:3,maxHealth:3};
+  let bot=null,botImg=SKINS.fly,botCups=0,botRank=null;
+  let projectiles=[],bacteriaProjectiles=[];
+  let trophies=[],bicoins=[],cursedCoins=[];
+  let targetX=player.x,targetY=player.y,pointerActive=false;
+  const BASE_SPEED=4.2;
+  let currentMode='collect',battleTimer=0,battleEnded=false;
+  const BATTLE_DURATION=40*60;
+  let trophyTimer=0,bicoinTimer=0,cursedTimer=0;
+  let shootCooldown=0;const SHOOT_CD=25;
+  let frameCount=0,shakeAmount=0;
+
+  // ================= СТАТЫ ПЕРСОНАЖЕЙ =================
+  function getPlayerSpeed(){let b=0;if(selectedChar==='grasshopper')b+=getCharLevel('grasshopper')*.3;return BASE_SPEED+b;}
+  function getBacteriaDamage(){if(selectedChar!=='fly')return 0;return .5+getCharLevel('fly')*.3;}
+  function getShieldAmount(){let s=0;if(selectedChar==='ladybug')s+=getCharLevel('ladybug')*.6;if(selectedChar==='beetle')s+=getCharLevel('beetle')*.5;return s;}
+  function getDamageBonus(){
+    let d=0;
+    if(selectedChar==='bee')d+=getCharLevel('bee')*.2;
+    if(selectedChar==='ant')d+=getCharLevel('ant')*.25;
+    if(selectedChar==='cursedBee')d+=1+getCharLevel('cursedBee')*.3;
+    return d;
+  }
+  function getSlowEffect(){if(selectedChar==='spider')return getCharLevel('spider')*.25;return 0;}
+
+  // ================= СПАВН =================
+  function spawnTrophy(){if(trophies.length<5)trophies.push({x:random(30,W-30),y:random(30,H-30),bob:random(0,6.28)});}
+  function spawnBicoin(){if(bicoins.length<7)bicoins.push({x:random(30,W-30),y:random(30,H-30),bob:random(0,6.28)});}
+  function spawnCursed(){if(cursedCoins.length<3&&isEventActive())cursedCoins.push({x:random(30,W-30),y:random(30,H-30),bob:random(0,6.28)});}
+
+  function resetCollect(){
+    trophies=[];bicoins=[];cursedCoins=[];bot=null;projectiles=[];bacteriaProjectiles=[];
+    player.health=player.maxHealth;battleEnded=false;
+    for(let i=0;i<2;i++)spawnTrophy();
+    for(let i=0;i<3;i++)spawnBicoin();
+    if(isEventActive())spawnCursed();
+    currentMode='collect';
+  }
+
+  // ================= БОЙ =================
+  function startBattle(isBear=false){
+    currentMode=isBear?'bear':'battle';
+    trophies=[];bicoins=[];cursedCoins=[];projectiles=[];bacteriaProjectiles=[];
+    player.health=3+getShieldAmount();player.maxHealth=3+getShieldAmount();
+    if(isBear){
+      bot={x:W/2,y:80,radius:40,health:15,maxHealth:15,type:'bear',slowTimer:0,speed:2.0,aggressive:true,cups:0,rank:{name:'🐻 МЕДВЕДЬ',cls:'rank-master'},damage:2,bob:0};
+      botImg='🐻';
+      document.getElementById('gameMessage').textContent='🐻 БИТВА С МЕДВЕДЕМ! HP: 15';
+    } else {
+      const enemy=enemyTypes[Math.floor(Math.random()*enemyTypes.length)];
+      botImg=enemy.img;
+      const pCups=getCharCups(selectedChar);
+      const pRank=getRank(pCups);
+      botCups=Math.floor(random(Math.max(0,pRank.min-50),Math.min(pRank.max||pRank.min+200,MAX_CUPS)+1));
+      botRank=getRank(botCups);
+      bot={x:random(70,W-70),y:random(70,H-70),radius:24,health:botRank.botHealth,maxHealth:botRank.botHealth,type:enemy.type,slowTimer:0,speed:botRank.botSpeed,aggressive:botRank.botAggressive,cups:botCups,rank:botRank,damage:botRank.botDamage||1,bob:random(0,6.28)};
+      document.getElementById('gameMessage').textContent=`⚔️ Бой с ${enemy.name} (${botRank.name} ${botCups}🏆)`;
+    }
+    player.x=W/2;player.y=H/2;
+    battleTimer=BATTLE_DURATION;battleEnded=false;
+    spawnParticles(window.innerWidth/2,window.innerHeight/2,'⚔️',12);
+  }
+
+  function playerShoot(){
+    if(shootCooldown>0)return;
+    const dx=targetX-player.x,dy=targetY-player.y,dist=Math.hypot(dx,dy)||1,ang=Math.atan2(dy,dx);
+    projectiles.push({x:player.x,y:player.y,vx:Math.cos(ang)*6,vy:Math.sin(ang)*6,life:70,damage:1+getDamageBonus()});
+    shootCooldown=SHOOT_CD;
+    if(selectedChar==='fly')bacteriaProjectiles.push({x:player.x+20,y:player.y-5,vx:Math.cos(ang)*5.5,vy:Math.sin(ang)*5.5,life:65,damage:getBacteriaDamage()});
+  }
+
+  function onBotKilled(){
+    battleEnded=true;
+    let cupsReward=currentMode==='bear'?15:8;
+    if(buffs.trophy>0)cupsReward*=2;
+    playerTrophies+=cupsReward;
+    totalCupsEarned+=cupsReward;
+    addCharCups(selectedChar,cupsReward);
+    let coinReward=currentMode==='bear'?10:5;
+    if(buffs.coin>0)coinReward*=2;
+    playerBicoins+=coinReward;
+    // Проклятые монеты за бой
+    if(isEventActive()){
+      let cReward=currentMode==='bear'?5:2;
+      if(buffs.cursed>0)cReward*=2;
+      playerCursed+=cReward;
+    }
+    document.getElementById('gameMessage').textContent=`🏆 +${cupsReward} кубков!`;
+    spawnParticles(window.innerWidth/2,window.innerHeight/2,'💥',18);
+    checkReward();
+    saveGame();
+  }
+
+  function checkReward(){
+    if(totalCupsEarned>=100){totalCupsEarned-=100;saveGame();showRewardPopup();}
+  }
+  function showRewardPopup(){
+    const ov=document.createElement('div');ov.className='modal-overlay';
+    ov.innerHTML=`
+      <div class="modal-box">
+        <h2>🎉 Достижение!</h2>
+        <p style="text-align:center">Выбери награду:</p>
+        <div style="display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:1rem">
+          <button id="rHoney"><img src="${ICONS.honey}" style="width:18px"> +10 мёда</button>
+          <button id="rCoins"><img src="${ICONS.coin}" style="width:18px"> +25 монет</button>
+          <button id="rCups"><img src="${ICONS.trophy}" style="width:18px"> +5 кубков</button>
         </div>
-        <div id="searchResult" style="margin-top:0.8rem; text-align:center;"></div>
-      </div>
-      <button id="backFromProfileBtn"><span>↩️</span> Назад</button>
-    </div>
+      </div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#rHoney').onclick=()=>{playerHoney+=10;ov.remove();updateAllUI();saveGame();};
+    ov.querySelector('#rCoins').onclick=()=>{playerBicoins+=25;ov.remove();updateAllUI();saveGame();};
+    ov.querySelector('#rCups').onclick=()=>{playerTrophies+=5;addCharCups(selectedChar,5);ov.remove();updateAllUI();saveGame();};
+  }
 
-    <div id="rewardPopup" class="reward-popup hidden">
-      <h3>🎉 Достижение!</h3>
-      <p id="rewardText"></p>
-      <div style="display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap; margin-top:1rem;">
-        <button id="rewardHoneyBtn"><img src="https://i.postimg.cc/zBDjHGbq/Honey.png" style="width:20px;height:20px;"> 10 мёда</button>
-        <button id="rewardCoinsBtn"><img src="https://i.postimg.cc/B6ZgPnLs/Bee-Money.png" style="width:20px;height:20px;"> 25 монет</button>
-        <button id="rewardCupsBtn"><img src="https://i.postimg.cc/26jwLSbj/Trophy.png" style="width:20px;height:20px;"> +5 кубков</button>
-      </div>
-    </div>
-  </div>
+  // ================= UI UPDATE =================
+  function updateAllUI(){
+    ['menu','game'].forEach(p=>{
+      const g=id=>document.getElementById(p+id);
+      if(g('Trophy'))g('Trophy').textContent=playerTrophies;
+      if(g('Bicoin'))g('Bicoin').textContent=playerBicoins;
+      if(g('Honey'))g('Honey').textContent=playerHoney;
+      if(g('Cursed'))g('Cursed').textContent=playerCursed;
+    });
+    document.getElementById('charsHoney').textContent=playerHoney;
+    document.getElementById('charsCoins').textContent=playerBicoins;
+    const sel=getCharById(selectedChar);
+    // Buff индикаторы
+    const bArr=[];
+    if(buffs.trophy>0)bArr.push(`<span class="buff-active">2X 🏆 ${formatTime(buffs.trophy)}</span>`);
+    if(buffs.coin>0)bArr.push(`<span class="buff-active">2X 🪙 ${formatTime(buffs.coin)}</span>`);
+    if(buffs.cursed>0)bArr.push(`<span class="buff-active">2X 💀 ${formatTime(buffs.cursed)}</span>`);
+    document.getElementById('activeBuffs').innerHTML=bArr.join('');
+    document.getElementById('buffIndicators').innerHTML=bArr.join('');
+    // Таймер ивента
+    const t=Math.max(0,eventEndTime-Date.now());
+    document.getElementById('eventTimer').textContent=t>0?formatTime(t):'ИВЕНТ ЗАВЕРШЁН';
+  }
+  function formatTime(ms){
+    const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60),d=Math.floor(h/24);
+    if(d>0)return `${d}д ${h%24}ч`;
+    if(h>0)return `${h}ч ${m%60}м`;
+    if(m>0)return `${m}м ${s%60}с`;
+    return `${s}с`;
+  }
 
-  <div class="particles" id="particlesContainer"></div>
+  function updateProfileUI(){
+    document.getElementById('playerID').textContent=PLAYER_ID;
+    let primes=0;const names=[];
+    for(const[id,cups]of Object.entries(charCups)){
+      const r=getRank(cups);
+      if(r.primeLevel){primes++;const ch=getCharById(id);names.push(ch?ch.name:id);}
+    }
+    if(eventCharOwned){const ch=getRank(getCharCups('cursedBee'));if(ch.primeLevel){primes++;names.push('Проклятая Пчела');}}
+    document.getElementById('totalPrimes').textContent=primes;
+    document.getElementById('primeCharsList').textContent=names.length?names.join(', '):'нет';
+  }
 
-  <script>
-    (function() {
-      const loadingScreen = document.getElementById('loadingScreen');
-      const loadingFill = document.getElementById('loadingFill');
-      const appContainer = document.getElementById('appContainer');
-      const particlesContainer = document.getElementById('particlesContainer');
+  function showMenu(){menuScreen.classList.remove('hidden');gameScreen.classList.add('hidden');charsScreen.classList.add('hidden');profileScreen.classList.add('hidden');updateAllUI();}
+  function showGame(){menuScreen.classList.add('hidden');gameScreen.classList.remove('hidden');charsScreen.classList.add('hidden');profileScreen.classList.add('hidden');resetCollect();updateAllUI();}
+  function showChars(){menuScreen.classList.add('hidden');gameScreen.classList.add('hidden');charsScreen.classList.remove('hidden');profileScreen.classList.add('hidden');renderChars();updateAllUI();}
+  function showProfile(){menuScreen.classList.add('hidden');gameScreen.classList.add('hidden');charsScreen.classList.add('hidden');profileScreen.classList.remove('hidden');updateAllUI();updateProfileUI();}
 
-      function spawnParticles(x, y, emoji, count = 8) {
-        for (let i = 0; i < count; i++) {
-          const particle = document.createElement('div');
-          particle.className = 'particle';
-          particle.textContent = emoji;
-          particle.style.left = x + 'px';
-          particle.style.top = y + 'px';
-          particle.style.setProperty('--dx', (Math.random() - 0.5) * 150 + 'px');
-          particle.style.setProperty('--dy', (Math.random() - 0.5) * 150 + 'px');
-          particlesContainer.appendChild(particle);
-          setTimeout(() => particle.remove(), 1000);
+  // ================= РЕНДЕР ПЕРСОНАЖЕЙ =================
+  function renderChars(){
+    const list=document.getElementById('charsList');list.innerHTML='';
+    const chars=[...allChars];
+    if(isEventActive())chars.push(eventChar);
+    chars.forEach(ch=>{
+      const owned=isCharOwned(ch.id);const level=getCharLevel(ch.id);
+      const cups=getCharCups(ch.id);const rank=getRank(cups);
+      const card=document.createElement('div');card.className='char-card';
+      if(selectedChar===ch.id)card.classList.add('selected');
+      if(rank.primeLevel===1)card.classList.add('prime1');
+      if(rank.primeLevel===2)card.classList.add('prime2');
+      if(rank.primeLevel===3)card.classList.add('prime3');
+      if(ch.event)card.classList.add('event-card');
+      let html=`<div style="display:flex;align-items:center;gap:.5rem">
+        <img src="${ch.img}" style="width:36px;height:36px;object-fit:contain">
+        <div style="flex:1"><strong>${ch.name}</strong>${ch.event?' 🎪':''}
+        <div style="font-size:.75rem;color:#555">${ch.getEffect(level||1)}</div></div></div>`;
+      html+=`<div style="display:flex;align-items:center;gap:.4rem;font-size:.85rem">
+        <img src="${ICONS.trophy}" style="width:18px"> ${cups}/${MAX_CUPS}
+        <span class="rank-badge ${rank.cls}">${rank.name}</span></div>`;
+      if(!owned){
+        html+=`<button onclick="window.buyChar('${ch.id}')"><img src="${ICONS.honey}" style="width:16px"> Купить (${ch.price})</button>`;
+      }else{
+        const maxAvail=getMaxAvailableLevel(ch.id);const nl=level+1;
+        html+=`<div style="display:flex;align-items:center;gap:.3rem;font-size:.8rem">
+          <span>Ур.${level}/${ch.maxLevel}</span>
+          <div class="level-bar" style="flex:1"><div class="level-fill" style="width:${(level/ch.maxLevel)*100}%"></div></div></div>`;
+        if(nl<=maxAvail)html+=`<button class="upgrade-btn" onclick="window.upgradeChar('${ch.id}')"><img src="${ICONS.coin}" style="width:16px"> Улучшить (${ch.upgradeCost})</button>`;
+        else if(level>=ch.maxLevel)html+=`<span style="color:green;font-weight:bold;font-size:.8rem">✅ Макс.</span>`;
+        else html+=`<button disabled style="font-size:.75rem">🔒 Prime I (1000🏆)</button>`;
+        if(selectedChar!==ch.id)html+=`<button class="select-btn" onclick="window.selectChar('${ch.id}')">✅ Выбрать</button>`;
+        else html+=`<span style="color:#f7b731;font-weight:bold">⭐ Выбран</span>`;
+      }
+      card.innerHTML=html;list.appendChild(card);
+    });
+  }
+
+  window.buyChar=function(id){
+    const ch=getCharById(id);if(!ch||isCharOwned(id))return;
+    if(id==='cursedBee'&&!isEventActive()){alert('Ивент закончился!');return;}
+    if(playerHoney<ch.price){alert('Недостаточно мёда!');return;}
+    playerHoney-=ch.price;charLevels[id]=1;
+    if(id==='cursedBee')eventCharOwned=true;
+    saveGame();updateAllUI();renderChars();
+  };
+  window.upgradeChar=function(id){
+    const ch=getCharById(id);if(!ch||!isCharOwned(id))return;
+    const level=getCharLevel(id);const maxAvail=getMaxAvailableLevel(id);
+    if(level>=maxAvail){
+      alert(level>=5&&!canUpgradeBeyond5(id)?'🔒 Нужен Prime I!':'Макс. уровень!');return;
+    }
+    if(playerBicoins<ch.upgradeCost){alert('Недостаточно монет!');return;}
+    playerBicoins-=ch.upgradeCost;charLevels[id]=level+1;saveGame();updateAllUI();renderChars();
+  };
+  window.selectChar=function(id){
+    if(!isCharOwned(id))return;selectedChar=id;saveGame();updateAllUI();renderChars();
+  };
+
+  // ================= МАГАЗИН ИВЕНТА =================
+  function openEventShop(){
+    if(!isEventActive()){alert('Ивент закончился!');return;}
+    const ov=document.createElement('div');ov.className='modal-overlay';
+    ov.innerHTML=`
+      <div class="modal-box">
+        <h2>🎪 Bees Hunter NPC</h2>
+        <div style="text-align:center;margin-bottom:.8rem">
+          <img src="${ICONS.npc}" style="width:80px;height:80px;object-fit:contain">
+          <p style="color:#8a2868;font-weight:bold">Твои проклятые: <img src="${ICONS.cursed}" style="width:18px"> ${playerCursed}</p>
+        </div>
+        <div class="shop-grid">
+          <div class="shop-card">
+            <img src="${ICONS.cursed}">
+            <div class="item-name">Ящик проклятых пчёл</div>
+            <div class="item-desc">Рандомный лут: монеты, мёд, кубки</div>
+            <div class="item-price">50 💀</div>
+            <button onclick="window.buyCursedBox()">Купить</button>
+          </div>
+          <div class="shop-card">
+            <img src="${ICONS.buffBee}">
+            <div class="item-name">2X Кубков (1ч)</div>
+            <div class="item-desc">Удвоение кубков в бою</div>
+            <div class="item-price">30 💀</div>
+            <button onclick="window.buyBuff('trophy',30,3600000)">Купить</button>
+          </div>
+          <div class="shop-card">
+            <img src="${ICONS.buffFly}">
+            <div class="item-name">2X Монет (1ч)</div>
+            <div class="item-desc">Удвоение монет в бою</div>
+            <div class="item-price">30 💀</div>
+            <button onclick="window.buyBuff('coin',30,3600000)">Купить</button>
+          </div>
+          <div class="shop-card">
+            <img src="${ICONS.buffLady}">
+            <div class="item-name">2X Проклятых (1ч)</div>
+            <div class="item-desc">Удвоение 💀 в бою</div>
+            <div class="item-price">40 💀</div>
+            <button onclick="window.buyBuff('cursed',40,3600000)">Купить</button>
+          </div>
+          <div class="shop-card">
+            <img src="${ICONS.coin}">
+            <div class="item-name">Обмен: 10💀 → 50🪙</div>
+            <div class="item-desc">Обменять проклятые на монеты</div>
+            <div class="item-price">10 💀</div>
+            <button onclick="window.exchangeCursed()">Обменять</button>
+          </div>
+          <div class="shop-card" style="border:3px solid #ff64c8">
+            <div style="font-size:2rem">🎁</div>
+            <div class="item-name">Подарок (2%)</div>
+            <div class="item-desc">Шанс 2% получить бонус при покупке!</div>
+            <div class="item-price">Бесплатно</div>
+          </div>
+        </div>
+        <button style="margin-top:1rem;width:100%;justify-content:center" id="closeEventShop">Закрыть</button>
+      </div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#closeEventShop').onclick=()=>ov.remove();
+  }
+
+  window.buyCursedBox=function(){
+    if(playerCursed<50){alert('Недостаточно проклятых!');return;}
+    playerCursed-=50;
+    const roll=Math.random();
+    let msg='';
+    if(roll<0.4){const g=random(20,60)|0;playerBicoins+=g;msg=`+${g} 🪙`;}
+    else if(roll<0.75){const g=random(5,20)|0;playerHoney+=g;msg=`+${g} 🍯`;}
+    else {const g=random(3,10)|0;playerTrophies+=g;msg=`+${g} 🏆`;}
+    // 2% шанс подарка
+    if(Math.random()<0.02){playerBicoins+=200;playerHoney+=50;msg+=' 🎁 ПОДАРОК!';}
+    alert('Из ящика: '+msg);
+    saveGame();updateAllUI();
+  };
+  window.buyBuff=function(type,cost,duration){
+    if(playerCursed<cost){alert('Недостаточно проклятых!');return;}
+    playerCursed-=cost;
+    buffs[type]=(buffs[type]||0)+duration;
+    saveGame();updateAllUI();
+    alert('✅ Бустер активирован!');
+  };
+  window.exchangeCursed=function(){
+    if(playerCursed<10){alert('Нужно 10 💀');return;}
+    playerCursed-=10;playerBicoins+=50;saveGame();updateAllUI();
+    alert('+50 🪙');
+  };
+
+  // ================= ПРОМОКОДЫ =================
+  function openPromo(){
+    const ov=document.createElement('div');ov.className='modal-overlay';
+    ov.innerHTML=`
+      <div class="modal-box">
+        <h2>🎫 Промокоды</h2>
+        <div style="display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap">
+          <input type="text" class="promo-input" id="promoInput" placeholder="Введи код...">
+          <button id="promoActivate">Активировать</button>
+        </div>
+        <div id="promoResult" style="text-align:center;margin-top:.6rem;font-weight:bold"></div>
+        <button style="margin-top:1rem;width:100%;justify-content:center" id="closePromo">Закрыть</button>
+      </div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#closePromo').onclick=()=>ov.remove();
+    ov.querySelector('#promoActivate').onclick=()=>{
+      const code=ov.querySelector('#promoInput').value.trim();
+      const res=ov.querySelector('#promoResult');
+      if(!code){res.textContent='❌ Введи код!';res.style.color='red';return;}
+      if(usedPromos.includes(code)){res.textContent='❌ Уже использован!';res.style.color='red';return;}
+      const promo=PROMOS[code];
+      if(!promo){res.textContent='❌ Неверный код!';res.style.color='red';return;}
+      if(promo.coins)playerBicoins+=promo.coins;
+      usedPromos.push(code);saveGame();updateAllUI();
+      res.textContent=`✅ Получено: ${promo.label}!`;res.style.color='green';
+    };
+  }
+
+  // ================= ПОИСК =================
+  function searchPlayer(searchID){
+    const all=JSON.parse(localStorage.getItem('beeBrawlAllPlayers')||'{}');
+    const f=all[searchID.toUpperCase()];
+    if(!f)return null;
+    let primes=0;const names=[];
+    for(const[id,cups]of Object.entries(f.charCups||{})){
+      const r=getRank(cups);if(r.primeLevel){primes++;const ch=getCharById(id);names.push(ch?ch.name:id);}
+    }
+    return {id:f.id,trophies:f.trophies,primes:primes,primeChars:names.join(', ')||'нет'};
+  }
+
+  // ================= ОБРАБОТЧИКИ =================
+  document.getElementById('playButton').onclick=showGame;
+  document.getElementById('charsButton').onclick=showChars;
+  document.getElementById('profileButton').onclick=showProfile;
+  document.getElementById('promoButton').onclick=openPromo;
+  document.getElementById('eventShopBtn').onclick=openEventShop;
+  document.getElementById('backToMenuBtn').onclick=()=>{saveGame();showMenu();};
+  document.getElementById('backFromCharsBtn').onclick=()=>{saveGame();showMenu();};
+  document.getElementById('backFromProfileBtn').onclick=()=>{saveGame();showMenu();};
+  document.getElementById('battleBtn').onclick=()=>startBattle(false);
+  document.getElementById('bearBtn').onclick=()=>startBattle(true);
+  document.getElementById('collectBtn').onclick=()=>{resetCollect();document.getElementById('gameMessage').textContent='🐝 Сбор ресурсов';};
+  document.getElementById('searchButton').onclick=()=>{
+    const sid=document.getElementById('searchInput').value.trim().toUpperCase();
+    const res=document.getElementById('searchResult');
+    if(!sid){res.innerHTML='<span style="color:red">Введи ID!</span>';return;}
+    if(sid===PLAYER_ID){res.innerHTML='<span style="color:#2196F3">Это же ты! 👋</span>';return;}
+    const f=searchPlayer(sid);
+    if(f)res.innerHTML=`<div style="background:#fff3cd;padding:.8rem;border-radius:1rem"><strong>🎮 ${f.id}</strong><br>🏆 ${f.trophies}<br>⭐ ${f.primes} праймов<br><small>${f.primeChars}</small></div>`;
+    else res.innerHTML='<span style="color:red">❌ Не найден!</span>';
+  };
+
+  // ================= CANVAS =================
+  const imageCache={};
+  Object.values(SKINS).forEach(s=>{const i=new Image();i.src=s;imageCache[s]=i;});
+  Object.values(ICONS).forEach(s=>{const i=new Image();i.src=s;imageCache[s]=i;});
+
+  function drawImg(src,x,y,size){
+    const img=imageCache[src];
+    if(img&&img.complete)ctx.drawImage(img,x-size/2,y-size/2,size,size);
+    else{ctx.font=`${size}px sans-serif`;ctx.fillText('🐝',x-size/2,y+size/3);}
+  }
+
+  function update(){
+    if(gameScreen.classList.contains('hidden'))return;
+    frameCount++;
+    const spd=getPlayerSpeed();
+    if(pointerActive){
+      const dx=targetX-player.x,dy=targetY-player.y,dist=Math.hypot(dx,dy);
+      if(dist>1){player.x+=Math.cos(Math.atan2(dy,dx))*Math.min(spd,dist);player.y+=Math.sin(Math.atan2(dy,dx))*Math.min(spd,dist);}
+    }
+    player.x=Math.min(Math.max(player.x,player.radius),W-player.radius);
+    player.y=Math.min(Math.max(player.y,player.radius),H-player.radius);
+    if(shootCooldown>0)shootCooldown--;
+    if(shakeAmount>0)shakeAmount*=.85;
+
+    // Снаряды игрока
+    for(let i=projectiles.length-1;i>=0;i--){
+      const p=projectiles[i];p.x+=p.vx;p.y+=p.vy;p.life--;
+      if(p.life<=0||p.x<0||p.x>W||p.y<0||p.y>H){projectiles.splice(i,1);continue;}
+      if(bot&&!battleEnded&&Math.hypot(p.x-bot.x,p.y-bot.y)<bot.radius){
+        bot.health-=p.damage||1;projectiles.splice(i,1);
+        if(selectedChar==='spider')bot.slowTimer=getSlowEffect()*60;
+        if(bot.health<=0)onBotKilled();
+      }
+    }
+    for(let i=bacteriaProjectiles.length-1;i>=0;i--){
+      const b=bacteriaProjectiles[i];b.x+=b.vx;b.y+=b.vy;b.life--;
+      if(b.life<=0||b.x<0||b.x>W||b.y<0||b.y>H){bacteriaProjectiles.splice(i,1);continue;}
+      if(bot&&!battleEnded&&Math.hypot(b.x-bot.x,b.y-bot.y)<bot.radius){
+        bot.health-=b.damage||.5;bacteriaProjectiles.splice(i,1);
+        if(bot.health<=0)onBotKilled();
+      }
+    }
+
+    // Бот
+    if(bot&&!battleEnded){
+      const dx=player.x-bot.x,dy=player.y-bot.y;
+      let bs=bot.speed||2.5;
+      if(bot.slowTimer>0){bs*=.5;bot.slowTimer--;}
+      // Медведь двигается хаотично, но быстро приближается
+      if(bot.type==='bear'){
+        bot.x+=Math.cos(Math.atan2(dy,dx))*bs;
+        bot.y+=Math.sin(Math.atan2(dy,dx))*bs;
+      } else {
+        bot.x+=Math.cos(Math.atan2(dy,dx))*bs;
+        bot.y+=Math.sin(Math.atan2(dy,dx))*bs;
+      }
+      bot.x=Math.min(Math.max(bot.x,bot.radius),W-bot.radius);
+      bot.y=Math.min(Math.max(bot.y,bot.radius),H-bot.radius);
+      const hitDist=bot.type==='bear'?60:(bot.aggressive?46:42);
+      const hitCd=bot.aggressive?420:600;
+      if(Math.hypot(player.x-bot.x,player.y-bot.y)<hitDist){
+        if(!window._lastHit||Date.now()-window._lastHit>hitCd){
+          window._lastHit=Date.now();
+          player.health-=Math.max(.1,(bot.damage||1)-getShieldAmount()*.3);
+          bot.health-=1;
+          shakeAmount=6;
+          if(player.health<=0){battleEnded=true;document.getElementById('gameMessage').textContent='💔 Поражение';saveGame();}
+          else if(bot.health<=0)onBotKilled();
         }
       }
+      battleTimer--;
+      if(battleTimer<=0){battleEnded=true;document.getElementById('gameMessage').textContent='⏳ Время вышло!';}
+    }
 
-      function startLoading() {
-        loadingFill.classList.add('active');
-        setTimeout(() => {
-          loadingScreen.classList.add('hidden-loading');
-          appContainer.classList.remove('hidden');
-          setTimeout(() => { loadingScreen.style.display = 'none'; }, 800);
-        }, 3500);
+    // Сбор
+    for(let i=trophies.length-1;i>=0;i--){
+      if(Math.hypot(player.x-trophies[i].x,player.y-trophies[i].y)<32){
+        trophies.splice(i,1);
+        let amt=1;if(buffs.trophy>0)amt*=2;
+        playerTrophies+=amt;totalCupsEarned+=amt;addCharCups(selectedChar,amt);
+        checkReward();saveGame();
       }
-      startLoading();
+    }
+    for(let i=bicoins.length-1;i>=0;i--){
+      if(Math.hypot(player.x-bicoins[i].x,player.y-bicoins[i].y)<32){
+        bicoins.splice(i,1);
+        let amt=1;if(buffs.coin>0)amt*=2;
+        playerBicoins+=amt;saveGame();
+      }
+    }
+    for(let i=cursedCoins.length-1;i>=0;i--){
+      if(Math.hypot(player.x-cursedCoins[i].x,player.y-cursedCoins[i].y)<32){
+        cursedCoins.splice(i,1);
+        let amt=1;if(buffs.cursed>0)amt*=2;
+        playerCursed+=amt;saveGame();
+      }
+    }
+    if(trophyTimer--<=0){spawnTrophy();trophyTimer=50;}
+    if(bicoinTimer--<=0){spawnBicoin();bicoinTimer=30;}
+    if(cursedTimer--<=0){spawnCursed();cursedTimer=200;}
 
-      const ICONS = {
-        trophy: 'https://i.postimg.cc/26jwLSbj/Trophy.png',
-        coin: 'https://i.postimg.cc/B6ZgPnLs/Bee-Money.png',
-        honey: 'https://i.postimg.cc/zBDjHGbq/Honey.png',
-      };
+    // Обновление бустеров
+    const now=Date.now();
+    ['trophy','coin','cursed'].forEach(k=>{if(buffs[k]>0)buffs[k]=Math.max(0,buffs[k]-16);});
 
-      // Генерация уникального ID игрока или загрузка существующего
-      function getPlayerID() {
-        let id = localStorage.getItem('beeBrawlPlayerID');
-        if (!id) {
-          id = 'BB' + Math.random().toString(36).substring(2, 8).toUpperCase();
-          localStorage.setItem('beeBrawlPlayerID', id);
+    updateAllUI();
+  }
+
+  function draw(){
+    ctx.save();
+    if(shakeAmount>.1)ctx.translate(random(-shakeAmount,shakeAmount),random(-shakeAmount,shakeAmount));
+    ctx.clearRect(0,0,W,H);
+    const g=ctx.createRadialGradient(W/2,H/2,50,W/2,H/2,300);
+    g.addColorStop(0,'#f9e076');g.addColorStop(1,'#d4a830');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+    // Соты
+    ctx.strokeStyle='rgba(180,130,40,0.15)';ctx.lineWidth=1;
+    for(let r=0;r<8;r++){
+      for(let c=0;c<8;c++){
+        const cx=c*50+(r%2)*25,cy=r*45;
+        ctx.beginPath();
+        for(let i=0;i<6;i++){
+          const a=i*Math.PI/3;
+          const x=cx+25*Math.cos(a),y=cy+25*Math.sin(a);
+          i?ctx.lineTo(x,y):ctx.moveTo(x,y);
         }
-        return id;
+        ctx.closePath();ctx.stroke();
       }
-      const PLAYER_ID = getPlayerID();
+    }
 
-      // Симуляция базы данных игроков (в localStorage)
-      function savePlayerData() {
-        const allPlayers = JSON.parse(localStorage.getItem('beeBrawlAllPlayers') || '{}');
-        allPlayers[PLAYER_ID] = {
-          id: PLAYER_ID,
-          trophies: playerTrophies,
-          bicoins: playerBicoins,
-          honey: playerHoney,
-          charCups: charCups,
-          charLevels: charLevels,
-          totalCups: totalCupsEarned,
-          lastUpdated: Date.now()
-        };
-        localStorage.setItem('beeBrawlAllPlayers', JSON.stringify(allPlayers));
+    for(let t of trophies)drawImg(ICONS.trophy,t.x,t.y+Math.sin(frameCount*.08+t.bob)*3,28);
+    for(let b of bicoins)drawImg(ICONS.coin,b.x,b.y+Math.cos(frameCount*.07+b.bob)*3,26);
+    for(let c of cursedCoins)drawImg(ICONS.cursed,c.x,c.y+Math.sin(frameCount*.09+c.bob)*3,24);
+
+    ctx.font='20px sans-serif';
+    for(let p of projectiles){ctx.save();ctx.translate(p.x,p.y);ctx.scale(1+Math.sin(frameCount*.5)*.2,1+Math.sin(frameCount*.5)*.2);ctx.fillText('📍',-10,6);ctx.restore();}
+    for(let b of bacteriaProjectiles)ctx.fillText('🦠',b.x-10+Math.sin(frameCount*.3)*2,b.y+6);
+
+    if(bot&&!battleEnded||bot&&battleEnded){
+      if(bot.type==='bear'){
+        ctx.font='70px sans-serif';ctx.textAlign='center';
+        ctx.fillText('🐻',bot.x,bot.y+20);
+      } else {
+        drawImg(botImg,bot.x,bot.y+Math.sin(frameCount*.06+bot.bob)*4,50);
       }
+      ctx.fillStyle='red';ctx.fillRect(bot.x-20,bot.y-42,40,6);
+      ctx.fillStyle='lime';ctx.fillRect(bot.x-20,bot.y-42,40*(bot.health/bot.maxHealth),6);
+      ctx.font='bold 11px sans-serif';ctx.fillStyle=bot.aggressive?'#f00':'#333';ctx.textAlign='center';
+      if(bot.rank)ctx.fillText(`🏆${botCups||0} ${bot.rank.name}`,bot.x,bot.y+50);
+    }
 
-      function searchPlayer(searchID) {
-        const allPlayers = JSON.parse(localStorage.getItem('beeBrawlAllPlayers') || '{}');
-        const found = allPlayers[searchID.toUpperCase()];
-        if (found) {
-          const totalPrimes = countTotalPrimes(found.charCups || {});
-          return {
-            id: found.id,
-            trophies: found.trophies || 0,
-            totalPrimes: totalPrimes,
-            primeChars: getPrimeCharsList(found.charCups || {})
-          };
-        }
-        return null;
-      }
+    ctx.save();
+    ctx.translate(player.x,player.y+Math.sin(frameCount*.05)*3);
+    const sc=1+Math.sin(frameCount*.08)*.05;
+    ctx.scale(sc,sc);
+    drawImg(getSelectedSkin(),0,0,52);
+    ctx.restore();
 
-      function countTotalPrimes(charCupsData) {
-        let count = 0;
-        for (const [id, cups] of Object.entries(charCupsData)) {
-          const rank = getRank(cups);
-          if (rank.primeLevel && rank.primeLevel >= 1) count++;
-        }
-        return count;
-      }
+    if(currentMode==='battle'||currentMode==='bear'){
+      ctx.fillStyle='red';ctx.fillRect(player.x-18,player.y-34,36,5);
+      ctx.fillStyle='lime';ctx.fillRect(player.x-18,player.y-34,36*(player.health/player.maxHealth),5);
+    }
+    ctx.font='bold 12px sans-serif';ctx.fillStyle='#333';ctx.textAlign='center';
+    ctx.fillText(getRank(getCharCups(selectedChar)).name,player.x,player.y+40);
+    ctx.restore();
+  }
 
-      function getPrimeCharsList(charCupsData) {
-        const primes = [];
-        for (const [id, cups] of Object.entries(charCupsData)) {
-          const rank = getRank(cups);
-          if (rank.primeLevel && rank.primeLevel >= 1) {
-            const ch = allChars.find(c => c.id === id);
-            primes.push(`${ch ? ch.name : id} (${rank.name})`);
-          }
-        }
-        return primes.length > 0 ? primes.join(', ') : 'нет';
-      }
+  function gameLoop(){update();draw();requestAnimationFrame(gameLoop);}
 
-      const SAVE_KEY = 'beeBrawlSave_v8';
-      function saveGame() {
-        localStorage.setItem(SAVE_KEY, JSON.stringify({
-          trophies: playerTrophies, bicoins: playerBicoins, honey: playerHoney,
-          levels: charLevels, totalCups: totalCupsEarned, selected: selectedChar,
-          charCups: charCups
-        }));
-        savePlayerData();
-      }
-      function loadGame() {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (raw) {
-          try {
-            const data = JSON.parse(raw);
-            playerTrophies = data.trophies || 0; playerBicoins = data.bicoins || 0;
-            playerHoney = data.honey || 0; charLevels = data.levels || {};
-            totalCupsEarned = data.totalCups || 0; selectedChar = data.selected || 'bee';
-            charCups = data.charCups || {};
-          } catch(e) { resetProgress(); }
-        } else { resetProgress(); }
-      }
-      function resetProgress() {
-        playerTrophies = 0; playerBicoins = 0; playerHoney = 0;
-        charLevels = {}; totalCupsEarned = 0; selectedChar = 'bee'; charCups = {};
-        saveGame();
-      }
+  // ================= ВВОД =================
+  canvas.addEventListener('mousedown',e=>{pointerActive=true;updTarget(e);playerShoot();});
+  canvas.addEventListener('mousemove',e=>{if(pointerActive)updTarget(e);});
+  canvas.addEventListener('mouseup',()=>pointerActive=false);
+  canvas.addEventListener('touchstart',e=>{e.preventDefault();pointerActive=true;updTarget(e.touches[0]);playerShoot();});
+  canvas.addEventListener('touchmove',e=>{e.preventDefault();if(pointerActive)updTarget(e.touches[0]);});
+  canvas.addEventListener('touchend',()=>pointerActive=false);
+  function updTarget(e){
+    const r=canvas.getBoundingClientRect();
+    const sx=W/r.width,sy=H/r.height;
+    targetX=Math.min(W-10,Math.max(10,(e.clientX-r.left)*sx));
+    targetY=Math.min(H-10,Math.max(10,(e.clientY-r.top)*sy));
+  }
 
-      let playerTrophies = 0, playerBicoins = 0, playerHoney = 0;
-      let charLevels = {}, totalCupsEarned = 0, selectedChar = 'bee', charCups = {};
-
-      const MAX_CUPS = 3500;
-      const PRIME_UNLOCK_LEVEL = 1000;
-
-      const RANKS = [
-        { name: 'Бронза', min: 0, max: 49, class: 'rank-bronze', botSpeed: 2.0, botHealth: 2, botAggressive: false, botDamage: 0.7 },
-        { name: 'Серебро', min: 50, max: 149, class: 'rank-silver', botSpeed: 2.3, botHealth: 3, botAggressive: false, botDamage: 0.8 },
-        { name: 'Золото', min: 150, max: 349, class: 'rank-gold', botSpeed: 2.6, botHealth: 3, botAggressive: false, botDamage: 0.9 },
-        { name: 'Алмаз', min: 350, max: 599, class: 'rank-diamond', botSpeed: 2.9, botHealth: 4, botAggressive: false, botDamage: 1.0 },
-        { name: 'Мастер', min: 600, max: 999, class: 'rank-master', botSpeed: 3.2, botHealth: 4, botAggressive: true, botDamage: 1.2 },
-        { name: 'Prime I', min: 1000, max: 1999, class: 'rank-prime1', botSpeed: 3.5, botHealth: 5, botAggressive: true, primeLevel: 1, botDamage: 1.3 },
-        { name: 'Prime II', min: 2000, max: 2999, class: 'rank-prime2', botSpeed: 3.8, botHealth: 6, botAggressive: true, primeLevel: 2, botDamage: 1.4 },
-        { name: 'Prime III', min: 3000, max: MAX_CUPS, class: 'rank-prime3', botSpeed: 4.0, botHealth: 7, botAggressive: true, primeLevel: 3, botDamage: 1.5 },
-      ];
-
-      function getRank(cups) {
-        let rank = RANKS[0];
-        for (const r of RANKS) { if (cups >= r.min) rank = r; }
-        return rank;
-      }
-
-      function getEnemyCups(playerCups) {
-        const rank = getRank(playerCups);
-        const min = Math.max(0, rank.min - 50);
-        const max = Math.min(rank.max || (rank.min + 200), MAX_CUPS);
-        return Math.floor(random(min, max + 1));
-      }
-
-      function getCharCups(id) { return Math.min(charCups[id] || 0, MAX_CUPS); }
-      function addCharCups(id, amount) {
-        if (!charCups[id]) charCups[id] = 0;
-        charCups[id] = Math.min(charCups[id] + amount, MAX_CUPS);
-        if (charCups[id] >= MAX_CUPS) {
-          document.getElementById('gameMessage').textContent = '🏆 ХВАТИТ! Максимум 3500 кубков!';
-          spawnParticles(window.innerWidth/2, window.innerHeight/2, '🎉', 25);
-        }
-      }
-
-      function canUpgradeBeyondLevel5(charId) {
-        const cups = getCharCups(charId);
-        return cups >= PRIME_UNLOCK_LEVEL;
-      }
-
-      function getMaxAvailableLevel(charId) {
-        const owned = isCharOwned(charId);
-        if (!owned) return 0;
-        const ch = allChars.find(c => c.id === charId);
-        if (!ch) return 0;
-        if (canUpgradeBeyondLevel5(charId)) return ch.maxLevel;
-        return Math.min(5, ch.maxLevel);
-      }
-
-      const SKINS = {
-        bee: 'https://i.postimg.cc/0y2gFzYh/Bee.png',
-        fly: 'https://i.postimg.cc/dVtMph24/Fly.png',
-        grasshopper: 'https://i.postimg.cc/T3Y8FKV9/Grasshopper.png',
-        ladybug: 'https://i.postimg.cc/9QF3KDdn/ladybug.png',
-        ant: 'https://i.postimg.cc/NjfhSK6P/Ant.png',
-        beetle: 'https://i.postimg.cc/vHvF0rV0/Beetle.png',
-        spider: 'https://i.postimg.cc/dVtMph2R/Spider.png',
-      };
-
-      const allChars = [
-        { id: 'bee', name: 'Пчела', img: SKINS.bee, price: 0, upgradeCost: 10, maxLevel: 9, default: true,
-          getEffect: (lvl) => `Жало 📍 (урон +${(lvl*0.2).toFixed(1)})` },
-        { id: 'ant', name: 'Муравей', img: SKINS.ant, price: 20, upgradeCost: 12, maxLevel: 9,
-          getEffect: (lvl) => `Сила 💪 (урон +${(lvl*0.25).toFixed(1)})` },
-        { id: 'fly', name: 'Муха', img: SKINS.fly, price: 25, upgradeCost: 14, maxLevel: 9,
-          getEffect: (lvl) => `Бактерия 🦠 (урон ${(0.5 + lvl*0.3).toFixed(1)})` },
-        { id: 'beetle', name: 'Жук', img: SKINS.beetle, price: 30, upgradeCost: 16, maxLevel: 8,
-          getEffect: (lvl) => `Панцирь 🛡️ (защита ${(lvl*0.5).toFixed(1)})` },
-        { id: 'grasshopper', name: 'Кузнечик', img: SKINS.grasshopper, price: 35, upgradeCost: 18, maxLevel: 8,
-          getEffect: (lvl) => `Прыжок 🦗 (скорость +${(lvl*0.3).toFixed(1)})` },
-        { id: 'spider', name: 'Паук', img: SKINS.spider, price: 40, upgradeCost: 20, maxLevel: 7,
-          getEffect: (lvl) => `Паутина 🕸️ (замедление ${(lvl*0.25).toFixed(1)}с)` },
-        { id: 'ladybug', name: 'Божья коровка', img: SKINS.ladybug, price: 50, upgradeCost: 22, maxLevel: 7,
-          getEffect: (lvl) => `Щит 🛡️ (броня ${(lvl*0.6).toFixed(1)})` },
-      ];
-
-      const enemyTypes = [
-        { type: 'fly', img: SKINS.fly, name: 'Муха' },
-        { type: 'ant', img: SKINS.ant, name: 'Муравей' },
-        { type: 'beetle', img: SKINS.beetle, name: 'Жук' },
-        { type: 'spider', img: SKINS.spider, name: 'Паук' },
-        { type: 'grasshopper', img: SKINS.grasshopper, name: 'Кузнечик' },
-        { type: 'ladybug', img: SKINS.ladybug, name: 'Божья коровка' },
-      ];
-
-      function getSelectedSkin() { return allChars.find(c => c.id === selectedChar)?.img || SKINS.bee; }
-      function isCharOwned(id) { return id === 'bee' || (charLevels[id] || 0) > 0; }
-      function getCharLevel(id) { return id === 'bee' ? (charLevels[id] || 1) : (charLevels[id] || 0); }
-
-      const menuScreen = document.getElementById('menuScreen');
-      const gameScreen = document.getElementById('gameScreen');
-      const charsScreen = document.getElementById('charsScreen');
-      const profileScreen = document.getElementById('profileScreen');
-      const rewardPopup = document.getElementById('rewardPopup');
-      const canvas = document.getElementById('gameCanvas');
-      const ctx = canvas.getContext('2d');
-      const W = canvas.width, H = canvas.height;
-
-      const player = { x: W/2, y: H/2, radius: 24, health: 3, maxHealth: 3 };
-      let bot = null, botImg = SKINS.fly;
-      let botCups = 0, botRank = null;
-      let projectiles = [], bacteriaProjectiles = [];
-      let trophies = [], bicoins = [];
-      let targetX = player.x, targetY = player.y, pointerActive = false;
-      const BASE_PLAYER_SPEED = 4.2;
-      let currentMode = 'collect', battleTimer = 0, battleEnded = false;
-      const BATTLE_DURATION = 40 * 60;
-      let trophyTimer = 0, bicoinTimer = 0;
-      let shootCooldown = 0;
-      const SHOOT_COOLDOWN = 25;
-      let frameCount = 0;
-      let shakeAmount = 0;
-
-      const imageCache = {};
-      function preloadImages() {
-        Object.values(SKINS).forEach(src => { const img = new Image(); img.src = src; imageCache[src] = img; });
-        Object.values(ICONS).forEach(src => { const img = new Image(); img.src = src; imageCache[src] = img; });
-      }
-      preloadImages();
-
-      function drawImageCentered(imgSrc, x, y, size) {
-        const img = imageCache[imgSrc];
-        if (img && img.complete) ctx.drawImage(img, x - size/2, y - size/2, size, size);
-        else { ctx.font = `${size}px sans-serif`; ctx.fillText('🐝', x - size/2, y + size/3); }
-      }
-
-      function random(a,b) { return Math.random()*(b-a)+a; }
-      function getPlayerSpeed() { let b=0; if(isCharOwned('grasshopper')&&selectedChar==='grasshopper') b+=getCharLevel('grasshopper')*0.3; return BASE_PLAYER_SPEED+b; }
-      function getBacteriaDamage() { if(!isCharOwned('fly')||selectedChar!=='fly') return 0; return 0.5+getCharLevel('fly')*0.3; }
-      function getShieldAmount() { let s=0; if(isCharOwned('ladybug')&&selectedChar==='ladybug') s+=getCharLevel('ladybug')*0.6; if(isCharOwned('beetle')&&selectedChar==='beetle') s+=getCharLevel('beetle')*0.5; return s; }
-      function getDamageBonus() { let d=0; if(selectedChar==='bee') d+=getCharLevel('bee')*0.2; if(isCharOwned('ant')&&selectedChar==='ant') d+=getCharLevel('ant')*0.25; return d; }
-      function getSlowEffect() { if(isCharOwned('spider')&&selectedChar==='spider') return getCharLevel('spider')*0.25; return 0; }
-
-      function checkReward() { if(totalCupsEarned>=100) { totalCupsEarned-=100; saveGame(); showRewardPopup(); } }
-      function showRewardPopup() { rewardPopup.classList.remove('hidden'); document.getElementById('rewardText').textContent=`У тебя ${playerTrophies}🏆! Выбери награду:`; }
-      document.getElementById('rewardHoneyBtn').addEventListener('click',()=>{ playerHoney+=10; rewardPopup.classList.add('hidden'); updateAllUI(); saveGame(); spawnParticles(window.innerWidth/2, window.innerHeight/2, '🍯', 10); });
-      document.getElementById('rewardCoinsBtn').addEventListener('click',()=>{ playerBicoins+=25; rewardPopup.classList.add('hidden'); updateAllUI(); saveGame(); spawnParticles(window.innerWidth/2, window.innerHeight/2, '🪙', 10); });
-      document.getElementById('rewardCupsBtn').addEventListener('click',()=>{ playerTrophies+=5; addCharCups(selectedChar,5); rewardPopup.classList.add('hidden'); updateAllUI(); saveGame(); spawnParticles(window.innerWidth/2, window.innerHeight/2, '🏆', 10); });
-
-      function spawnTrophy() { if(trophies.length<5) trophies.push({x:random(30,W-30),y:random(30,H-30), bobOffset: random(0, Math.PI*2)}); }
-      function spawnBicoin() { if(bicoins.length<7) bicoins.push({x:random(30,W-30),y:random(30,H-30), bobOffset: random(0, Math.PI*2)}); }
-      function resetCollectMode() { trophies=[]; bicoins=[]; bot=null; projectiles=[]; bacteriaProjectiles=[]; player.health=player.maxHealth; battleEnded=false; for(let i=0;i<2;i++) spawnTrophy(); for(let i=0;i<3;i++) spawnBicoin(); currentMode='collect'; }
-
-      function startBattle() {
-        currentMode='battle'; trophies=[]; bicoins=[]; projectiles=[]; bacteriaProjectiles=[];
-        player.health = player.maxHealth + getShieldAmount();
-        player.maxHealth = 3 + getShieldAmount();
-        const playerCups = getCharCups(selectedChar);
-        const enemy = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
-        botImg = enemy.img;
-        botCups = getEnemyCups(playerCups);
-        botRank = getRank(botCups);
-        bot = {
-          x: random(70, W-70), y: random(70, H-70), radius: 24,
-          health: botRank.botHealth, maxHealth: botRank.botHealth,
-          type: enemy.type, slowTimer: 0,
-          speed: botRank.botSpeed, aggressive: botRank.botAggressive,
-          cups: botCups, rank: botRank, damage: botRank.botDamage || 1,
-          bobOffset: random(0, Math.PI*2)
-        };
-        player.x = W/2; player.y = H/2;
-        battleTimer = BATTLE_DURATION; battleEnded = false;
-        document.getElementById('gameMessage').textContent = `⚔️ Бой с ${enemy.name} (${botRank.name} ${botCups}🏆)`;
-        spawnParticles(window.innerWidth/2, window.innerHeight/2, '⚔️', 12);
-      }
-
-      function playerShoot() {
-        if(shootCooldown>0) return;
-        const dx=targetX-player.x,dy=targetY-player.y,dist=Math.hypot(dx,dy)||1,angle=Math.atan2(dy,dx);
-        projectiles.push({x:player.x,y:player.y,vx:Math.cos(angle)*6,vy:Math.sin(angle)*6,life:70,damage:1+getDamageBonus()});
-        shootCooldown=SHOOT_COOLDOWN;
-        if(selectedChar==='fly'&&isCharOwned('fly')) bacteriaProjectiles.push({x:player.x+20,y:player.y-5,vx:Math.cos(angle)*5.5,vy:Math.sin(angle)*5.5,life:65,damage:getBacteriaDamage()});
-      }
-
-      function updateAllUI() {
-        document.getElementById('menuTrophy').textContent=playerTrophies; document.getElementById('menuBicoin').textContent=playerBicoins;
-        document.getElementById('menuHoney').textContent=playerHoney; document.getElementById('gameTrophy').textContent=playerTrophies;
-        document.getElementById('gameBicoin').textContent=playerBicoins; document.getElementById('gameHoney').textContent=playerHoney;
-        document.getElementById('charsHoney').textContent=playerHoney; document.getElementById('charsCoins').textContent=playerBicoins;
-        document.getElementById('menuCharImg').src=getSelectedSkin();
-        const selChar = allChars.find(c=>c.id===selectedChar);
-        document.getElementById('menuCharName').textContent=selChar?selChar.name:'Пчела';
-        const rank = getRank(getCharCups(selectedChar));
-        const rankEl = document.getElementById('menuCharRank');
-        rankEl.textContent = rank.name; rankEl.className = 'rank-badge ' + rank.class;
-      }
-
-      function updateProfileUI() {
-        document.getElementById('playerID').textContent = PLAYER_ID;
-        const totalPrimes = countTotalPrimes(charCups);
-        document.getElementById('totalPrimes').textContent = totalPrimes;
-        document.getElementById('primeCharsList').textContent = getPrimeCharsList(charCups);
-      }
-
-      function showMenu() { menuScreen.classList.remove('hidden'); gameScreen.classList.add('hidden'); charsScreen.classList.add('hidden'); profileScreen.classList.add('hidden'); updateAllUI(); }
-      function showGame() { menuScreen.classList.add('hidden'); gameScreen.classList.remove('hidden'); charsScreen.classList.add('hidden'); profileScreen.classList.add('hidden'); resetCollectMode(); updateAllUI(); }
-      function showChars() { menuScreen.classList.add('hidden'); gameScreen.classList.add('hidden'); charsScreen.classList.remove('hidden'); profileScreen.classList.add('hidden'); renderChars(); updateAllUI(); }
-      function showProfile() { menuScreen.classList.add('hidden'); gameScreen.classList.add('hidden'); charsScreen.classList.add('hidden'); profileScreen.classList.remove('hidden'); updateAllUI(); updateProfileUI(); }
-
-      document.getElementById('playButton').addEventListener('click',showGame);
-      document.getElementById('charsButton').addEventListener('click',showChars);
-      document.getElementById('profileButton').addEventListener('click',showProfile);
-      document.getElementById('backToMenuBtn').addEventListener('click',()=>{saveGame();showMenu();});
-      document.getElementById('backFromCharsBtn').addEventListener('click',()=>{saveGame();showMenu();});
-      document.getElementById('backFromProfileBtn').addEventListener('click',()=>{saveGame();showMenu();});
-      document.getElementById('resetSaveButton').addEventListener('click',()=>{if(confirm('Сбросить весь прогресс?')){resetProgress();updateAllUI();renderChars();}});
-      document.getElementById('battleBtn').addEventListener('click',startBattle);
-      document.getElementById('collectBtn').addEventListener('click',()=>{resetCollectMode();document.getElementById('gameMessage').textContent='🐝 Сбор ресурсов';});
-
-      document.getElementById('searchButton').addEventListener('click', ()=>{
-        const searchID = document.getElementById('searchInput').value.trim().toUpperCase();
-        const resultDiv = document.getElementById('searchResult');
-        if (!searchID) { resultDiv.innerHTML = '<span style="color:red;">Введи ID!</span>'; return; }
-        if (searchID === PLAYER_ID) { resultDiv.innerHTML = '<span style="color:#2196F3;">Это же ты! 👋</span>'; return; }
-        const found = searchPlayer(searchID);
-        if (found) {
-          resultDiv.innerHTML = `
-            <div style="background:#fff3cd; padding:0.8rem; border-radius:1rem;">
-              <strong>🎮 ${found.id}</strong><br>
-              🏆 Кубков: ${found.trophies}<br>
-              ⭐ Праймов: ${found.totalPrimes}<br>
-              <small>${found.primeChars}</small>
-            </div>`;
-        } else {
-          resultDiv.innerHTML = '<span style="color:red;">❌ Игрок не найден!</span>';
-        }
-      });
-
-      function renderChars() {
-        const list=document.getElementById('charsList'); list.innerHTML='';
-        allChars.forEach(ch=>{
-          const owned=isCharOwned(ch.id); const level=getCharLevel(ch.id);
-          const cups = getCharCups(ch.id); const rank = getRank(cups);
-          const card=document.createElement('div'); card.className='char-card';
-          if(selectedChar===ch.id) card.classList.add('selected');
-          if(rank.primeLevel === 1) card.classList.add('prime1');
-          if(rank.primeLevel === 2) card.classList.add('prime2');
-          if(rank.primeLevel === 3) card.classList.add('prime3');
-          let content=`<div style="display:flex;align-items:center;gap:0.5rem;"><img src="${ch.img}" style="width:36px;height:36px;object-fit:contain;"><div style="flex:1;"><strong>${ch.name}</strong><div style="font-size:0.8rem;color:#555;">${ch.getEffect(level||1)}</div></div></div>`;
-          content+=`<div style="display:flex;align-items:center;gap:0.5rem;"><img src="${ICONS.trophy}" style="width:20px;height:20px;"> ${cups}/${MAX_CUPS}<span class="rank-badge ${rank.class}">${rank.name}</span></div>`;
-          if(!owned){
-            content+=`<button onclick="window.buyChar('${ch.id}')"><img src="${ICONS.honey}" style="width:18px;height:18px;"> Купить (${ch.price})</button>`;
-          } else {
-            const nl=level+1; const maxAvail = getMaxAvailableLevel(ch.id);
-            const canUpgrade = nl <= maxAvail;
-            content+=`<div style="display:flex;align-items:center;gap:0.3rem;font-size:0.85rem;"><span>Ур. ${level}/${ch.maxLevel}</span><div class="level-bar" style="flex:1;"><div class="level-fill" style="width:${(level/ch.maxLevel)*100}%"></div></div></div>`;
-            if(canUpgrade) content+=`<button class="upgrade-btn" onclick="window.upgradeChar('${ch.id}')"><img src="${ICONS.coin}" style="width:18px;height:18px;"> Улучшить (${ch.upgradeCost})</button>`;
-            else if(level>=ch.maxLevel) content+=`<span style="color:green;">✅ Макс.</span>`;
-            else content+=`<button disabled>🔒 Prime I</button>`;
-            if(selectedChar!==ch.id) content+=`<button class="select-btn" onclick="window.selectChar('${ch.id}')">✅ Выбрать</button>`;
-            else content+=`<span style="color:#f7b731;">⭐ Выбран</span>`;
-          }
-          card.innerHTML=content; list.appendChild(card);
-        });
-      }
-
-      window.buyChar=function(id){const ch=allChars.find(c=>c.id===id); if(!ch||isCharOwned(id))return; if(playerHoney<ch.price){alert('Недостаточно мёда!');return;} playerHoney-=ch.price; charLevels[id]=1; saveGame(); updateAllUI(); renderChars();};
-      window.upgradeChar=function(id){const ch=allChars.find(c=>c.id===id); if(!ch||!isCharOwned(id))return; const level=getCharLevel(id); const maxAvail=getMaxAvailableLevel(id); if(level>=maxAvail){alert(level>=5&&!canUpgradeBeyondLevel5(id)?'🔒 Нужен Prime I!':'Макс. уровень!');return;} if(playerBicoins<ch.upgradeCost){alert('Недостаточно монет!');return;} playerBicoins-=ch.upgradeCost; charLevels[id]=level+1; saveGame(); updateAllUI(); renderChars();};
-      window.selectChar=function(id){if(!isCharOwned(id))return; selectedChar=id; saveGame(); updateAllUI(); renderChars();};
-
-      function update() {
-        if(gameScreen.classList.contains('hidden'))return;
-        frameCount++;
-        const speed=getPlayerSpeed();
-        if(pointerActive){const dx=targetX-player.x,dy=targetY-player.y,dist=Math.hypot(dx,dy); if(dist>1){player.x+=Math.cos(Math.atan2(dy,dx))*Math.min(speed,dist); player.y+=Math.sin(Math.atan2(dy,dx))*Math.min(speed,dist);}}
-        player.x=Math.min(Math.max(player.x,player.radius),W-player.radius); player.y=Math.min(Math.max(player.y,player.radius),H-player.radius);
-        if(shootCooldown>0)shootCooldown--;
-        if(shakeAmount>0)shakeAmount*=0.85;
-
-        for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i]; p.x+=p.vx; p.y+=p.vy; p.life--; if(p.life<=0||p.x<0||p.x>W||p.y<0||p.y>H){projectiles.splice(i,1);continue;} if(bot&&currentMode==='battle'&&!battleEnded&&Math.hypot(p.x-bot.x,p.y-bot.y)<bot.radius){bot.health-=(p.damage||1); projectiles.splice(i,1); if(selectedChar==='spider')bot.slowTimer=getSlowEffect()*60; if(bot.health<=0){battleEnded=true; playerTrophies+=8; totalCupsEarned+=8; addCharCups(selectedChar,8); checkReward(); document.getElementById('gameMessage').textContent='🏆 +8 кубков!'; saveGame();}}}
-        for(let i=bacteriaProjectiles.length-1;i>=0;i--){const b=bacteriaProjectiles[i]; b.x+=b.vx; b.y+=b.vy; b.life--; if(b.life<=0||b.x<0||b.x>W||b.y<0||b.y>H){bacteriaProjectiles.splice(i,1);continue;} if(bot&&currentMode==='battle'&&!battleEnded&&Math.hypot(b.x-bot.x,b.y-bot.y)<bot.radius){bot.health-=(b.damage||0.5); if(bot.health<=0){battleEnded=true; playerTrophies+=8; totalCupsEarned+=8; addCharCups(selectedChar,8); checkReward(); document.getElementById('gameMessage').textContent='🏆 +8 кубков!'; saveGame();}}}
-
-        if(bot&&currentMode==='battle'&&!battleEnded){
-          const dx=player.x-bot.x,dy=player.y-bot.y; let bs=bot.speed||2.5; if(bot.slowTimer>0){bs*=0.5; bot.slowTimer--;}
-          bot.x+=Math.cos(Math.atan2(dy,dx))*bs; bot.y+=Math.sin(Math.atan2(dy,dx))*bs;
-          bot.x=Math.min(Math.max(bot.x,bot.radius),W-bot.radius); bot.y=Math.min(Math.max(bot.y,bot.radius),H-bot.radius);
-          if(Math.hypot(player.x-bot.x,player.y-bot.y)<(bot.aggressive?46:42)){
-            if(!window._lastHit||Date.now()-window._lastHit>(bot.aggressive?420:600)){
-              window._lastHit=Date.now();
-              player.health-=Math.max(0.1,(bot.damage||1)-getShieldAmount()*0.3); bot.health-=1;
-              if(player.health<=0){battleEnded=true; document.getElementById('gameMessage').textContent='💔 Поражение'; saveGame();}
-              else if(bot.health<=0){battleEnded=true; playerTrophies+=8; totalCupsEarned+=8; addCharCups(selectedChar,8); checkReward(); document.getElementById('gameMessage').textContent='🏆 +8 кубков!'; saveGame();}
-            }
-          }
-          battleTimer--; if(battleTimer<=0)battleEnded=true;
-        }
-
-        for(let i=trophies.length-1;i>=0;i--){if(Math.hypot(player.x-trophies[i].x,player.y-trophies[i].y)<32){trophies.splice(i,1); playerTrophies++; totalCupsEarned++; addCharCups(selectedChar,1); checkReward(); saveGame();}}
-        for(let i=bicoins.length-1;i>=0;i--){if(Math.hypot(player.x-bicoins[i].x,player.y-bicoins[i].y)<32){bicoins.splice(i,1); playerBicoins++; saveGame();}}
-        if(trophyTimer--<=0){spawnTrophy(); trophyTimer=50;} if(bicoinTimer--<=0){spawnBicoin(); bicoinTimer=30;} updateAllUI();
-      }
-
-      function draw() {
-        ctx.save();
-        if(shakeAmount>0.1)ctx.translate(random(-shakeAmount,shakeAmount),random(-shakeAmount,shakeAmount));
-        ctx.clearRect(0,0,W,H);
-        const g=ctx.createRadialGradient(W/2,H/2,50,W/2,H/2,300); g.addColorStop(0,'#f9e076'); g.addColorStop(1,'#d4a830'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-        for(let t of trophies) drawImageCentered(ICONS.trophy,t.x,t.y+Math.sin(frameCount*0.08+t.bobOffset)*3,28);
-        for(let b of bicoins) drawImageCentered(ICONS.coin,b.x,b.y+Math.cos(frameCount*0.07+b.bobOffset)*3,26);
-        ctx.font='20px sans-serif';
-        for(let p of projectiles){ctx.save(); ctx.translate(p.x,p.y); ctx.scale(1+Math.sin(frameCount*0.5)*0.2,1+Math.sin(frameCount*0.5)*0.2); ctx.fillText('📍',-10,6); ctx.restore();}
-        for(let b of bacteriaProjectiles) ctx.fillText('🦠',b.x-10+Math.sin(frameCount*0.3)*2,b.y+6);
-        if(bot&&currentMode==='battle'){drawImageCentered(botImg,bot.x,bot.y+Math.sin(frameCount*0.06+bot.bobOffset)*4,50); ctx.fillStyle='red'; ctx.fillRect(bot.x-18,bot.y-38,36,5); ctx.fillStyle='lime'; ctx.fillRect(bot.x-18,bot.y-38,36*(bot.health/bot.maxHealth),5); ctx.font='bold 11px sans-serif'; ctx.fillStyle=bot.aggressive?'#f00':'#333'; ctx.textAlign='center'; ctx.fillText(`🏆${botCups} ${botRank.name}`,bot.x,bot.y+42);}
-        ctx.save(); ctx.translate(player.x,player.y+Math.sin(frameCount*0.05)*3); ctx.scale(1+Math.sin(frameCount*0.08)*0.05,1+Math.sin(frameCount*0.08)*0.05); drawImageCentered(getSelectedSkin(),0,0,52); ctx.restore();
-        if(currentMode==='battle'){ctx.fillStyle='red'; ctx.fillRect(player.x-18,player.y-34,36,5); ctx.fillStyle='lime'; ctx.fillRect(player.x-18,player.y-34,36*(player.health/player.maxHealth),5);}
-        ctx.font='bold 12px sans-serif'; ctx.fillStyle='#333'; ctx.textAlign='center'; ctx.fillText(getRank(getCharCups(selectedChar)).name,player.x,player.y+38);
-        ctx.restore();
-      }
-
-      function gameLoop(){update(); draw(); requestAnimationFrame(gameLoop);}
-      canvas.addEventListener('mousedown',e=>{pointerActive=true; updateTarget(e); playerShoot();});
-      canvas.addEventListener('mousemove',e=>{if(pointerActive)updateTarget(e);});
-      canvas.addEventListener('mouseup',()=>pointerActive=false);
-      canvas.addEventListener('touchstart',e=>{e.preventDefault(); pointerActive=true; updateTarget(e.touches[0]); playerShoot();});
-      canvas.addEventListener('touchmove',e=>{e.preventDefault(); if(pointerActive)updateTarget(e.touches[0]);});
-      canvas.addEventListener('touchend',()=>pointerActive=false);
-      function updateTarget(e){const rect=canvas.getBoundingClientRect(); const sx=W/rect.width,sy=H/rect.height; targetX=Math.min(W-10,Math.max(10,(e.clientX-rect.left)*sx)); targetY=Math.min(H-10,Math.max(10,(e.clientY-rect.top)*sy));}
-
-      loadGame(); updateAllUI(); showMenu(); gameLoop();
-    })();
-  </script>
+  // ================= СТАРТ =================
+  updateAllUI();
+  updateProfileUI();
+  showMenu();
+  gameLoop();
+  setInterval(()=>{updateAllUI();},1000);
+  setInterval(()=>{savePlayerData();},5000);
+})();
+</script>
 </body>
 </html>
